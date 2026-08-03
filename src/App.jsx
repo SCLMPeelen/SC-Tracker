@@ -1,24 +1,22 @@
-import { useEffect, useState } from 'react'
-import { supabase } from './supabaseClient'
+import { AuthProvider, useAuth } from './AuthContext'
+import Login from './pages/Login'
+import Dashboard from './pages/Dashboard'
+
+function AppContent() {
+  const { session, profile, loading } = useAuth()
+
+  if (loading) return <p style={{ padding: '2rem' }}>Loading...</p>
+  if (!session) return <Login />
+  if (!profile) return <p style={{ padding: '2rem' }}>Setting up your account...</p>
+
+  return <Dashboard />
+}
 
 function App() {
-  const [status, setStatus] = useState('Checking connection...')
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ error }) => {
-      if (error) {
-        setStatus(`Connection failed: ${error.message}`)
-      } else {
-        setStatus('Connected to Supabase successfully!')
-      }
-    })
-  }, [])
-
   return (
-    <div style={{ padding: '2rem', fontFamily: 'sans-serif' }}>
-      <h1>STEM Coliseum Tracker</h1>
-      <p>{status}</p>
-    </div>
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   )
 }
 
