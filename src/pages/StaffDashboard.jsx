@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import AddStudentForm from './AddStudentForm'
+import AttendanceForm from './AttendanceForm'
 
 export default function StaffDashboard() {
   const [students, setStudents] = useState([])
   const [loading, setLoading] = useState(true)
   const [showAddForm, setShowAddForm] = useState(false)
+  const [attendanceStudentId, setAttendanceStudentId] = useState(null)
 
   function loadStudents() {
     setLoading(true)
@@ -58,6 +60,19 @@ export default function StaffDashboard() {
                   {student.student_programs.map((sp) => sp.programs.name).join(', ') ||
                     'Not enrolled in any program'}
                 </span>
+                <br />
+
+                {attendanceStudentId === student.id ? (
+                  <AttendanceForm
+                    studentId={student.id}
+                    onSaved={() => setAttendanceStudentId(null)}
+                    onCancel={() => setAttendanceStudentId(null)}
+                  />
+                ) : (
+                  <button onClick={() => setAttendanceStudentId(student.id)}>
+                    Mark attendance
+                  </button>
+                )}
               </li>
             ))}
           </ul>
