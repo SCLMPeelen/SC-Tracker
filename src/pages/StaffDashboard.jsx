@@ -2,18 +2,20 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
 import AddStudentForm from './AddStudentForm'
 import AttendanceForm from './AttendanceForm'
+import SkillProgressForm from './SkillProgressForm'
 
 export default function StaffDashboard() {
   const [students, setStudents] = useState([])
   const [loading, setLoading] = useState(true)
   const [showAddForm, setShowAddForm] = useState(false)
   const [attendanceStudentId, setAttendanceStudentId] = useState(null)
+  const [skillsStudentId, setSkillsStudentId] = useState(null)
 
   function loadStudents() {
     setLoading(true)
     supabase
       .from('students')
-      .select('id, name, student_programs ( programs ( name ) )')
+      .select('id, name, student_programs ( programs ( id, name ) )')
       .order('name')
       .then(({ data }) => {
         setStudents(data ?? [])
@@ -71,6 +73,21 @@ export default function StaffDashboard() {
                 ) : (
                   <button onClick={() => setAttendanceStudentId(student.id)}>
                     Mark attendance
+                  </button>
+                )}
+
+                {skillsStudentId === student.id ? (
+                  <SkillProgressForm
+                    studentId={student.id}
+                    programIds={student.student_programs.map((sp) => sp.programs.id)}
+                    onClose={() => setSkillsStudentId(null)}
+                  />
+                ) : (
+                  <button
+                    onClick={() => setSkillsStudentId(student.id)}
+                    style={{ marginLeft: '0.5rem' }}
+                  >
+                    Update skills
                   </button>
                 )}
               </li>
