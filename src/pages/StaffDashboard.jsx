@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
+import { useAuth } from '../AuthContext'
 import AddStudentForm from './AddStudentForm'
 import AttendanceForm from './AttendanceForm'
 import SkillProgressForm from './SkillProgressForm'
 
 export default function StaffDashboard() {
+  const { profile } = useAuth()
   const [students, setStudents] = useState([])
   const [loading, setLoading] = useState(true)
   const [showAddForm, setShowAddForm] = useState(false)
@@ -30,6 +32,9 @@ export default function StaffDashboard() {
   return (
     <div style={{ padding: '2rem', fontFamily: 'sans-serif' }}>
       <h1>Students</h1>
+      <button onClick={() => supabase.auth.signOut()} style={{ marginBottom: '1.5rem' }}>
+        Sign out ({profile.full_name})
+      </button>
 
       {showAddForm ? (
         <AddStudentForm

@@ -1,7 +1,7 @@
 import { AuthProvider, useAuth } from './AuthContext'
 import Login from './pages/Login'
-import Dashboard from './pages/Dashboard'
 import StaffDashboard from './pages/StaffDashboard'
+import FamilyView from './pages/FamilyView'
 
 function AppContent() {
   const { session, profile, loading } = useAuth()
@@ -12,7 +12,7 @@ function AppContent() {
 
   if (profile.role === 'staff') return <StaffDashboard />
 
-  return <Dashboard />
+  return <FamilyView />
 }
 
 function App() {
