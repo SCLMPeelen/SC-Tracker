@@ -2,19 +2,21 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../supabaseClient'
 import AddStudentForm from '../AddStudentForm'
 import LinkStudentAccountForm from '../LinkStudentAccountForm'
+import EditStudentForm from '../EditStudentForm'
 
 export default function StudentsTab() {
   const [students, setStudents] = useState([])
   const [loading, setLoading] = useState(true)
   const [showAddForm, setShowAddForm] = useState(false)
   const [linkAccountStudentId, setLinkAccountStudentId] = useState(null)
+  const [editStudentId, setEditStudentId] = useState(null)
 
   function loadStudents() {
     setLoading(true)
     supabase
       .from('students')
       .select(
-        `id, name, student_profile_id,
+        `id, name, student_profile_id, parent_profile_id,
          parent:profiles!parent_profile_id ( full_name ),
          student_login:profiles!student_profile_id ( full_name ),
          student_programs ( programs ( id, name ) )`
@@ -31,6 +33,7 @@ export default function StudentsTab() {
   }, [])
 
   const activeStudent = students.find((s) => s.id === linkAccountStudentId)
+  const editingStudent = students.find((s) => s.id === editStudentId)
 
   return (
     <div>
@@ -103,12 +106,20 @@ export default function StudentsTab() {
                     Student: {student.student_login?.full_name ?? 'not set'}
                   </td>
                   <td>
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => setLinkAccountStudentId(student.id)}
-                    >
-                      Manage login
-                    </button>
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setEditStudentId(student.id)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setLinkAccountStudentId(student.id)}
+                      >
+                        Manage login
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -116,6 +127,24 @@ export default function StudentsTab() {
           </table>
         )}
       </div>
+
+      {editStudentId && editingStudent && (
+        <div className="card" style={{ marginBottom: '1.5rem' }}>
+          <h3>Edit student — {editingStudent.name}</h3>
+          <EditStudentForm
+            student={editingStudent}
+            onSaved={() => {
+              setEditStudentId(null)
+              loadStudents()
+            }}
+            onDeleted={() => {
+              setEditStudentId(null)
+              loadStudents()
+            }}
+            onCancel={() => setEditStudentId(null)}
+          />
+        </div>
+      )}
 
       {linkAccountStudentId && activeStudent && (
         <div className="card">
