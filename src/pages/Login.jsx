@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../supabaseClient'
+import AppHeader from '../components/AppHeader'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -17,40 +18,43 @@ export default function Login() {
   }
 
   return (
-    <div style={{ maxWidth: 320, margin: '4rem auto', padding: '1rem', fontFamily: 'sans-serif' }}>
-      <h1>STEM Coliseum Tracker</h1>
-      <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: '1rem' }}>
-          <label>
-            Email
-            <br />
+    <div>
+      <AppHeader />
+      <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem 1rem' }}>
+        <form onSubmit={handleSubmit} className="card" style={{ width: '100%', maxWidth: 360 }}>
+          <h2 style={{ marginBottom: '1.25rem' }}>Sign in</h2>
+
+          <div style={{ marginBottom: '1rem' }}>
+            <label htmlFor="email">Email</label>
             <input
+              id="email"
+              className="input"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              style={{ width: '100%' }}
             />
-          </label>
-        </div>
-        <div style={{ marginBottom: '1rem' }}>
-          <label>
-            Password
-            <br />
+          </div>
+
+          <div style={{ marginBottom: '1.25rem' }}>
+            <label htmlFor="password">Password</label>
             <input
+              id="password"
+              className="input"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              style={{ width: '100%' }}
             />
-          </label>
-        </div>
-        {error && <p style={{ color: 'crimson' }}>{error}</p>}
-        <button type="submit" disabled={loading} style={{ width: '100%' }}>
-          {loading ? 'Signing in...' : 'Sign in'}
-        </button>
-      </form>
+          </div>
+
+          {error && <p style={{ color: 'crimson', marginBottom: '1rem' }}>{error}</p>}
+
+          <button type="submit" className="btn btn-primary" disabled={loading} style={{ width: '100%' }}>
+            {loading ? 'Signing in...' : 'Sign in'}
+          </button>
+        </form>
+      </div>
     </div>
   )
 }
