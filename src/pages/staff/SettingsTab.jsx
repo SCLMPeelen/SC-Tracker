@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../supabaseClient'
 import ClassDetail from './ClassDetail'
-import AccountSettings from './AccountSettings'
+import AccountSettings from '../AccountSettings'
 
 const GRADE_TYPE_LABELS = {
   pass_fail: 'Pass / Fail',
@@ -21,7 +21,7 @@ export default function SettingsTab() {
     setLoadError('')
     supabase
       .from('programs')
-      .select('id, name, grade_type, start_date, end_date, curriculum, assignments ( id )')
+      .select('id, name, grade_type, start_date, end_date, curriculum, capacity, assignments ( id )')
       .order('name')
       .then(({ data, error }) => {
         if (error) setLoadError(error.message)

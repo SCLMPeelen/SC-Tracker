@@ -46,6 +46,7 @@ export default function ClassAttendance({ programId }) {
       .from('student_programs')
       .select('students ( id, name )')
       .eq('program_id', programId)
+      .eq('status', 'enrolled')
       .then(({ data }) => {
         const rosterStudents = (data ?? [])
           .map((e) => e.students)

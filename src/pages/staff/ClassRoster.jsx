@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../../supabaseClient'
 
 // Lets staff enroll existing students into this class, or remove them.
-export default function ClassRoster({ programId }) {
+// When the class has a capacity set and is full, new adds land on a
+// waitlist instead of the active roster.
+export default function ClassRoster({ programId, capacity }) {
   const [enrolled, setEnrolled] = useState([])
   const [allStudents, setAllStudents] = useState([])
   const [loading, setLoading] = useState(true)
@@ -15,13 +17,13 @@ export default function ClassRoster({ programId }) {
     Promise.all([
       supabase
         .from('student_programs')
-        .select('student_id, students ( id, name )')
+        .select('student_id, status, students ( id, name )')
         .eq('program_id', programId),
       supabase.from('students').select('id, name').order('name'),
     ]).then(([enrollmentsRes, studentsRes]) => {
       setEnrolled(
         (enrollmentsRes.data ?? [])
-          .map((e) => e.students)
+          .map((e) => ({ ...e.students, status: e.status }))
           .sort((a, b) => a.name.localeCompare(b.name))
       )
       setAllStudents(studentsRes.data ?? [])
@@ -41,13 +43,19 @@ export default function ClassRoster({ programId }) {
       ? []
       : availableStudents.filter((s) => s.name.toLowerCase().includes(search.trim().toLowerCase()))
 
+  const activeCount = enrolled.filter((s) => s.status === 'enrolled').length
+  const waitlistedCount = enrolled.filter((s) => s.status === 'waitlisted').length
+  const isFull = capacity && activeCount >= capacity
+
   async function handleAdd(studentId) {
     setSaving(true)
     setError('')
 
+    const status = isFull ? 'waitlisted' : 'enrolled'
+
     const { error: insertError } = await supabase
       .from('student_programs')
-      .insert({ student_id: studentId, program_id: programId })
+      .insert({ student_id: studentId, program_id: programId, status })
 
     if (insertError) {
       setError(insertError.message)
@@ -80,9 +88,43 @@ export default function ClassRoster({ programId }) {
     load()
   }
 
+  async function handleSetStatus(studentId, status) {
+    setSaving(true)
+    setError('')
+
+    const { error: updateError } = await supabase
+      .from('student_programs')
+      .update({ status })
+      .eq('student_id', studentId)
+      .eq('program_id', programId)
+
+    if (updateError) {
+      setError(updateError.message)
+      setSaving(false)
+      return
+    }
+
+    setSaving(false)
+    load()
+  }
+
   return (
     <div className="card">
       <h3>Roster</h3>
+
+      {capacity ? (
+        <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '1rem' }}>
+          {activeCount}/{capacity} enrolled
+          {waitlistedCount > 0 && ` · ${waitlistedCount} waitlisted`}
+          {isFull && ' · Class is full — new adds go to the waitlist'}
+        </p>
+      ) : (
+        waitlistedCount > 0 && (
+          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '1rem' }}>
+            {activeCount} enrolled · {waitlistedCount} waitlisted
+          </p>
+        )
+      )}
 
       <div style={{ position: 'relative', marginBottom: '1.25rem' }}>
         <input
@@ -150,14 +192,40 @@ export default function ClassRoster({ programId }) {
               borderBottom: '1px solid var(--color-border)',
             }}
           >
-            <span>{s.name}</span>
-            <button
-              className="btn btn-secondary btn-sm"
-              disabled={saving}
-              onClick={() => handleRemove(s.id)}
-            >
-              Remove
-            </button>
+            <span>
+              {s.name}
+              {s.status === 'waitlisted' && (
+                <span className="badge badge-orange" style={{ marginLeft: '0.5rem' }}>
+                  Waitlisted
+                </span>
+              )}
+            </span>
+            <div style={{ display: 'flex', gap: '0.4rem' }}>
+              {s.status === 'waitlisted' ? (
+                <button
+                  className="btn btn-secondary btn-sm"
+                  disabled={saving}
+                  onClick={() => handleSetStatus(s.id, 'enrolled')}
+                >
+                  Enroll
+                </button>
+              ) : (
+                <button
+                  className="btn btn-secondary btn-sm"
+                  disabled={saving}
+                  onClick={() => handleSetStatus(s.id, 'waitlisted')}
+                >
+                  Waitlist
+                </button>
+              )}
+              <button
+                className="btn btn-secondary btn-sm"
+                disabled={saving}
+                onClick={() => handleRemove(s.id)}
+              >
+                Remove
+              </button>
+            </div>
           </div>
         ))
       )}

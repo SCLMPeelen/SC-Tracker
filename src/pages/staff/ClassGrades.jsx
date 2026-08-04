@@ -279,6 +279,7 @@ function AssignmentGrading({ programId, assignment, gradeType, onBack }) {
       .from('student_programs')
       .select('students ( id, name )')
       .eq('program_id', programId)
+      .eq('status', 'enrolled')
 
     const rosterStudents = (enrollments ?? [])
       .map((e) => e.students)

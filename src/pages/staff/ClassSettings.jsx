@@ -6,6 +6,7 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
   const [name, setName] = useState(program.name)
   const [gradeType, setGradeType] = useState(program.grade_type)
   const [curriculum, setCurriculum] = useState(program.curriculum ?? '')
+  const [capacity, setCapacity] = useState(program.capacity ?? '')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -73,7 +74,12 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
 
     const { error: updateError } = await supabase
       .from('programs')
-      .update({ name, grade_type: gradeType, curriculum })
+      .update({
+        name,
+        grade_type: gradeType,
+        curriculum,
+        capacity: capacity === '' ? null : Number(capacity),
+      })
       .eq('id', program.id)
 
     if (updateError) {
@@ -143,6 +149,22 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
               />
               Letter grade (A–F)
             </label>
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="settings-capacity">
+              Capacity (optional)
+            </label>
+            <input
+              id="settings-capacity"
+              className="input"
+              type="number"
+              min="0"
+              value={capacity}
+              onChange={(e) => setCapacity(e.target.value)}
+              placeholder="Leave blank for unlimited"
+              style={{ maxWidth: 160 }}
+            />
           </div>
 
           <div className="field-group">

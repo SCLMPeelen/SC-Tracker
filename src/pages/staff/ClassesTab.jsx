@@ -22,7 +22,7 @@ export default function ClassesTab() {
     supabase
       .from('programs')
       .select(
-        'id, name, grade_type, start_date, end_date, curriculum, assignments ( id ), student_programs ( student_id )'
+        'id, name, grade_type, start_date, end_date, curriculum, capacity, assignments ( id ), student_programs ( student_id, status )'
       )
       .order('name')
       .then(({ data, error }) => {
@@ -131,7 +131,12 @@ export default function ClassesTab() {
                       {GRADE_TYPE_LABELS[program.grade_type]}
                     </span>
                   </td>
-                  <td>{program.student_programs.length}</td>
+                  <td>
+                    {program.student_programs.filter((sp) => sp.status === 'enrolled').length}
+                    {program.capacity ? ` / ${program.capacity}` : ''}
+                    {program.student_programs.some((sp) => sp.status === 'waitlisted') &&
+                      ` (+${program.student_programs.filter((sp) => sp.status === 'waitlisted').length} waitlisted)`}
+                  </td>
                   <td>{program.assignments.length}</td>
                   <td>
                     <button className="btn btn-secondary btn-sm">Open</button>

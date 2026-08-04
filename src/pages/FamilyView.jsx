@@ -3,6 +3,7 @@ import { supabase } from '../supabaseClient'
 import { useAuth } from '../AuthContext'
 import TopBar from '../components/TopBar'
 import WelcomeBanner from '../components/WelcomeBanner'
+import AccountSettings from './AccountSettings'
 
 function todayIsoDate() {
   return new Date().toISOString().slice(0, 10)
@@ -53,6 +54,7 @@ export default function FamilyView() {
   const [students, setStudents] = useState([])
   const [loading, setLoading] = useState(true)
   const [selectedStudentId, setSelectedStudentId] = useState(null)
+  const [showAccountSettings, setShowAccountSettings] = useState(false)
 
   useEffect(() => {
     supabase
@@ -76,14 +78,25 @@ export default function FamilyView() {
   return (
     <div>
       <TopBar>
-        <button className="btn btn-secondary" onClick={() => supabase.auth.signOut()}>
-          Sign out ({profile.full_name})
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button
+            className="btn btn-secondary"
+            onClick={() => setShowAccountSettings((v) => !v)}
+          >
+            {showAccountSettings ? 'Back to progress' : 'Account settings'}
+          </button>
+          <button className="btn btn-secondary" onClick={() => supabase.auth.signOut()}>
+            Sign out ({profile.full_name})
+          </button>
+        </div>
       </TopBar>
 
       <WelcomeBanner title={`Welcome, ${profile.full_name}`} subtitle="Progress overview" />
 
       <div className="page-container">
+        {showAccountSettings && <AccountSettings />}
+        {!showAccountSettings && (
+          <>
         {loading && <p>Loading...</p>}
         {!loading && students.length === 0 && <p>No students linked to this account yet.</p>}
 
@@ -224,6 +237,8 @@ export default function FamilyView() {
               </div>
             )
           })()}
+          </>
+        )}
       </div>
     </div>
   )

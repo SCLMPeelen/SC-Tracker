@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { supabase } from '../../supabaseClient'
-import { useAuth } from '../../AuthContext'
+import { supabase } from '../supabaseClient'
+import { useAuth } from '../AuthContext'
 
 export default function AccountSettings() {
   const { session, profile, refreshProfile } = useAuth()
   const [fullName, setFullName] = useState(profile.full_name)
-  const [savingName, setSavingName] = useState(false)
-  const [nameSaved, setNameSaved] = useState(false)
-  const [nameError, setNameError] = useState('')
+  const [phone, setPhone] = useState(profile.phone ?? '')
+  const [savingDetails, setSavingDetails] = useState(false)
+  const [detailsSaved, setDetailsSaved] = useState(false)
+  const [detailsError, setDetailsError] = useState('')
 
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -15,26 +16,26 @@ export default function AccountSettings() {
   const [passwordSaved, setPasswordSaved] = useState(false)
   const [passwordError, setPasswordError] = useState('')
 
-  async function handleSaveName(e) {
+  async function handleSaveDetails(e) {
     e.preventDefault()
-    setSavingName(true)
-    setNameError('')
-    setNameSaved(false)
+    setSavingDetails(true)
+    setDetailsError('')
+    setDetailsSaved(false)
 
     const { error } = await supabase
       .from('profiles')
-      .update({ full_name: fullName })
+      .update({ full_name: fullName, phone: phone || null })
       .eq('id', profile.id)
 
     if (error) {
-      setNameError(error.message)
-      setSavingName(false)
+      setDetailsError(error.message)
+      setSavingDetails(false)
       return
     }
 
     await refreshProfile()
-    setSavingName(false)
-    setNameSaved(true)
+    setSavingDetails(false)
+    setDetailsSaved(true)
   }
 
   async function handleChangePassword(e) {
@@ -74,7 +75,7 @@ export default function AccountSettings() {
           Email: {session.user.email}
         </p>
 
-        <form onSubmit={handleSaveName}>
+        <form onSubmit={handleSaveDetails}>
           <div className="field-group">
             <label className="field-label" htmlFor="account-name">
               Full name
@@ -89,12 +90,25 @@ export default function AccountSettings() {
             />
           </div>
 
-          {nameError && <p style={{ color: 'crimson' }}>{nameError}</p>}
+          <div className="field-group">
+            <label className="field-label" htmlFor="account-phone">
+              Phone (optional)
+            </label>
+            <input
+              id="account-phone"
+              className="input"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+          </div>
 
-          <button type="submit" className="btn btn-primary" disabled={savingName}>
-            {savingName ? 'Saving...' : 'Save name'}
+          {detailsError && <p style={{ color: 'crimson' }}>{detailsError}</p>}
+
+          <button type="submit" className="btn btn-primary" disabled={savingDetails}>
+            {savingDetails ? 'Saving...' : 'Save details'}
           </button>
-          {nameSaved && (
+          {detailsSaved && (
             <span style={{ color: 'var(--color-primary-light)', fontSize: '0.85rem', marginLeft: '0.75rem' }}>
               Saved!
             </span>

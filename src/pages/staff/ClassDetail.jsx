@@ -61,7 +61,7 @@ export default function ClassDetail({ program, onBack, onUpdated, onDeleted }) {
         </button>
       </div>
 
-      {tab === 'roster' && <ClassRoster programId={program.id} />}
+      {tab === 'roster' && <ClassRoster programId={program.id} capacity={program.capacity} />}
       {tab === 'schedule' && <ClassSchedule program={program} />}
       {tab === 'attendance' && <ClassAttendance programId={program.id} />}
       {tab === 'grades' && <ClassGrades programId={program.id} gradeType={program.grade_type} />}
