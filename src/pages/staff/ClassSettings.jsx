@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../../supabaseClient'
+import { downloadCsv } from '../../utils/csv'
 
 export default function ClassSettings({ program, onUpdated, onDeleted }) {
   const [name, setName] = useState(program.name)
@@ -9,6 +10,59 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
   const [error, setError] = useState('')
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState('')
+
+  async function handleExportAttendance() {
+    setExporting(true)
+    setExportError('')
+
+    const { data, error: fetchError } = await supabase
+      .from('attendance')
+      .select('session_date, status, students ( name )')
+      .eq('program_id', program.id)
+      .order('session_date')
+
+    if (fetchError) {
+      setExportError(fetchError.message)
+      setExporting(false)
+      return
+    }
+
+    const rows = (data ?? []).map((r) => ({
+      Student: r.students.name,
+      Date: r.session_date,
+      Status: r.status,
+    }))
+
+    downloadCsv(`${program.name} - attendance.csv`, ['Student', 'Date', 'Status'], rows)
+    setExporting(false)
+  }
+
+  async function handleExportGrades() {
+    setExporting(true)
+    setExportError('')
+
+    const { data, error: fetchError } = await supabase
+      .from('assignment_grades')
+      .select('grade, students ( name ), assignments!inner ( name, program_id )')
+      .eq('assignments.program_id', program.id)
+
+    if (fetchError) {
+      setExportError(fetchError.message)
+      setExporting(false)
+      return
+    }
+
+    const rows = (data ?? []).map((r) => ({
+      Student: r.students.name,
+      Assignment: r.assignments.name,
+      Grade: r.grade,
+    }))
+
+    downloadCsv(`${program.name} - grades.csv`, ['Student', 'Assignment', 'Grade'], rows)
+    setExporting(false)
+  }
 
   async function handleSave(e) {
     e.preventDefault()
@@ -101,6 +155,25 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
             </span>
           )}
         </form>
+      </div>
+
+      <div className="card" style={{ marginBottom: '1.5rem' }}>
+        <h3>Export data</h3>
+        <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '1rem' }}>
+          Download this class's records as spreadsheet-friendly CSV files.
+        </p>
+        <button className="btn btn-secondary" onClick={handleExportAttendance} disabled={exporting}>
+          Export attendance (CSV)
+        </button>
+        <button
+          className="btn btn-secondary"
+          onClick={handleExportGrades}
+          disabled={exporting}
+          style={{ marginLeft: '0.5rem' }}
+        >
+          Export grades (CSV)
+        </button>
+        {exportError && <p style={{ color: 'crimson', marginTop: '0.75rem' }}>{exportError}</p>}
       </div>
 
       <div className="card">

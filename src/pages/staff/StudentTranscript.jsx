@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../supabaseClient'
+import { downloadCsv } from '../../utils/csv'
 
 // Same per-class grouping approach as the parent/student view, just
 // fetched fresh here so this screen works standalone from the Students tab.
@@ -54,13 +55,58 @@ export default function StudentTranscript({ studentId, onBack }) {
 
   const classes = groupByClass(student).sort((a, b) => a.name.localeCompare(b.name))
 
+  function handleExportAttendance() {
+    const rows = classes.flatMap((cls) =>
+      cls.attendance.map((a) => ({
+        Class: cls.name,
+        Date: a.session_date,
+        Status: a.status,
+      }))
+    )
+    downloadCsv(`${student.name} - attendance.csv`, ['Class', 'Date', 'Status'], rows)
+  }
+
+  function handleExportGrades() {
+    const rows = classes.flatMap((cls) =>
+      cls.grades.map((g) => ({
+        Class: cls.name,
+        Assignment: g.name,
+        Grade: g.grade,
+      }))
+    )
+    downloadCsv(`${student.name} - grades.csv`, ['Class', 'Assignment', 'Grade'], rows)
+  }
+
   return (
     <div>
       <button className="btn btn-secondary btn-sm" onClick={onBack} style={{ marginBottom: '1rem' }}>
         ← Back to students
       </button>
 
-      <h1 style={{ marginBottom: '1.5rem' }}>{student.name}</h1>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
+          marginBottom: '1.5rem',
+        }}
+      >
+        <h1 style={{ margin: 0 }}>{student.name}</h1>
+        <div>
+          <button className="btn btn-secondary btn-sm" onClick={handleExportAttendance}>
+            Export attendance (CSV)
+          </button>
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={handleExportGrades}
+            style={{ marginLeft: '0.5rem' }}
+          >
+            Export grades (CSV)
+          </button>
+        </div>
+      </div>
 
       {classes.length === 0 && (
         <p style={{ color: 'var(--color-text-muted)' }}>Not enrolled in any class yet.</p>
