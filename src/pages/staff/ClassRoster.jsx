@@ -4,7 +4,7 @@ import { supabase } from '../../supabaseClient'
 // Lets staff enroll existing students into this class, or remove them.
 // When the class has a capacity set and is full, new adds land on a
 // waitlist instead of the active roster.
-export default function ClassRoster({ programId, capacity }) {
+export default function ClassRoster({ programId, programName, capacity }) {
   const [enrolled, setEnrolled] = useState([])
   const [allStudents, setAllStudents] = useState([])
   const [loading, setLoading] = useState(true)
@@ -108,10 +108,46 @@ export default function ClassRoster({ programId, capacity }) {
     load()
   }
 
+  const activeRoster = enrolled.filter((s) => s.status === 'enrolled')
+
   return (
     <div className="card">
-      <h3>Roster</h3>
+      <div
+        className="no-print"
+        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+      >
+        <h3>Roster</h3>
+        {activeRoster.length > 0 && (
+          <button className="btn btn-secondary btn-sm" onClick={() => window.print()}>
+            Print sign-in sheet
+          </button>
+        )}
+      </div>
 
+      <div className="print-only">
+        <h2>{programName}</h2>
+        <p>Date: ________________________</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Present</th>
+              <th>Absent</th>
+            </tr>
+          </thead>
+          <tbody>
+            {activeRoster.map((s) => (
+              <tr key={s.id}>
+                <td>{s.name}</td>
+                <td style={{ width: '80px' }}></td>
+                <td style={{ width: '80px' }}></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="no-print">
       {capacity ? (
         <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '1rem' }}>
           {activeCount}/{capacity} enrolled
@@ -229,6 +265,7 @@ export default function ClassRoster({ programId, capacity }) {
           </div>
         ))
       )}
+      </div>
     </div>
   )
 }

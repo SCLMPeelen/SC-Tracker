@@ -5,6 +5,7 @@ import logo from '../assets/logo.png'
 export default function TopBar({ children }) {
   return (
     <div
+      className="no-print"
       style={{
         background: 'white',
         borderBottom: '1px solid var(--color-border)',

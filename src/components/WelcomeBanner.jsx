@@ -4,6 +4,7 @@
 export default function WelcomeBanner({ title, subtitle }) {
   return (
     <div
+      className="no-print"
       style={{
         background: 'linear-gradient(135deg, #012d2b 0%, #03968f 100%)',
         color: 'white',

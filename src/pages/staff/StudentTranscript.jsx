@@ -79,7 +79,11 @@ export default function StudentTranscript({ studentId, onBack }) {
 
   return (
     <div>
-      <button className="btn btn-secondary btn-sm" onClick={onBack} style={{ marginBottom: '1rem' }}>
+      <button
+        className="btn btn-secondary btn-sm no-print"
+        onClick={onBack}
+        style={{ marginBottom: '1rem' }}
+      >
         ← Back to students
       </button>
 
@@ -94,8 +98,15 @@ export default function StudentTranscript({ studentId, onBack }) {
         }}
       >
         <h1 style={{ margin: 0 }}>{student.name}</h1>
-        <div>
-          <button className="btn btn-secondary btn-sm" onClick={handleExportAttendance}>
+        <div className="no-print">
+          <button className="btn btn-primary btn-sm" onClick={() => window.print()}>
+            Print
+          </button>
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={handleExportAttendance}
+            style={{ marginLeft: '0.5rem' }}
+          >
             Export attendance (CSV)
           </button>
           <button
