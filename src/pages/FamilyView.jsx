@@ -64,6 +64,7 @@ export default function FamilyView() {
   const [loading, setLoading] = useState(true)
   const [selectedStudentId, setSelectedStudentId] = useState(null)
   const [showAccountSettings, setShowAccountSettings] = useState(false)
+  const [teammatesByProgramId, setTeammatesByProgramId] = useState({})
 
   useEffect(() => {
     supabase
@@ -86,6 +87,32 @@ export default function FamilyView() {
   }, [])
 
   const selectedStudent = students.find((s) => s.id === selectedStudentId)
+
+  useEffect(() => {
+    if (!selectedStudent) return
+
+    const programIds = selectedStudent.student_programs.map((sp) => sp.programs.id)
+    if (programIds.length === 0) {
+      setTeammatesByProgramId({})
+      return
+    }
+
+    supabase
+      .from('student_programs')
+      .select('program_id, status, students ( id, name )')
+      .in('program_id', programIds)
+      .eq('status', 'enrolled')
+      .then(({ data }) => {
+        const byProgram = {}
+        ;(data ?? []).forEach((row) => {
+          if (row.students.id === selectedStudent.id) return
+          if (!byProgram[row.program_id]) byProgram[row.program_id] = []
+          byProgram[row.program_id].push(row.students.name)
+        })
+        setTeammatesByProgramId(byProgram)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedStudentId])
 
   return (
     <div>
@@ -171,6 +198,12 @@ export default function FamilyView() {
                         : 'No upcoming class dates scheduled'}
                       {attendanceRate !== null && ` · Attendance: ${attendanceRate}%`}
                     </p>
+
+                    {teammatesByProgramId[cls.id]?.length > 0 && (
+                      <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '0.75rem' }}>
+                        Teammates: {teammatesByProgramId[cls.id].sort().join(', ')}
+                      </p>
+                    )}
 
                     {cls.class_announcements.length > 0 && (
                       <div className="card" style={{ marginBottom: '1rem' }}>
