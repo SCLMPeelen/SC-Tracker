@@ -12,6 +12,7 @@ export default function StudentsTab() {
   const [linkAccountStudentId, setLinkAccountStudentId] = useState(null)
   const [editStudentId, setEditStudentId] = useState(null)
   const [transcriptStudentId, setTranscriptStudentId] = useState(null)
+  const [search, setSearch] = useState('')
 
   function loadStudents() {
     setLoading(true)
@@ -46,6 +47,10 @@ export default function StudentsTab() {
     )
   }
 
+  const filteredStudents = students.filter((s) =>
+    s.name.toLowerCase().includes(search.toLowerCase())
+  )
+
   return (
     <div>
       <div
@@ -77,11 +82,24 @@ export default function StudentsTab() {
         </div>
       )}
 
+      {students.length > 0 && (
+        <input
+          type="text"
+          className="input"
+          placeholder="Search students..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ maxWidth: 320, marginBottom: '1rem' }}
+        />
+      )}
+
       <div className="card" style={{ padding: 0, marginBottom: '1.5rem' }}>
         {loading ? (
           <p style={{ padding: '1.5rem' }}>Loading students...</p>
         ) : students.length === 0 ? (
           <p style={{ padding: '1.5rem' }}>No students yet.</p>
+        ) : filteredStudents.length === 0 ? (
+          <p style={{ padding: '1.5rem' }}>No students match "{search}".</p>
         ) : (
           <div className="table-scroll">
           <table>
@@ -94,7 +112,7 @@ export default function StudentsTab() {
               </tr>
             </thead>
             <tbody>
-              {students.map((student) => (
+              {filteredStudents.map((student) => (
                 <tr key={student.id}>
                   <td>
                     <button

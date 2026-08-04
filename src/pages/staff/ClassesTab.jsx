@@ -14,6 +14,7 @@ export default function ClassesTab() {
   const [loadError, setLoadError] = useState('')
   const [showAddForm, setShowAddForm] = useState(false)
   const [selectedProgramId, setSelectedProgramId] = useState(null)
+  const [search, setSearch] = useState('')
 
   function loadPrograms() {
     setLoading(true)
@@ -50,6 +51,10 @@ export default function ClassesTab() {
     )
   }
 
+  const filteredPrograms = programs.filter((p) =>
+    p.name.toLowerCase().includes(search.toLowerCase())
+  )
+
   return (
     <div>
       <div
@@ -81,6 +86,17 @@ export default function ClassesTab() {
         </div>
       )}
 
+      {programs.length > 0 && (
+        <input
+          type="text"
+          className="input"
+          placeholder="Search classes..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ maxWidth: 320, marginBottom: '1rem' }}
+        />
+      )}
+
       <div className="card" style={{ padding: 0 }}>
         {loading ? (
           <p style={{ padding: '1.5rem' }}>Loading classes...</p>
@@ -88,6 +104,8 @@ export default function ClassesTab() {
           <p style={{ padding: '1.5rem', color: 'crimson' }}>Error loading classes: {loadError}</p>
         ) : programs.length === 0 ? (
           <p style={{ padding: '1.5rem' }}>No classes yet.</p>
+        ) : filteredPrograms.length === 0 ? (
+          <p style={{ padding: '1.5rem' }}>No classes match "{search}".</p>
         ) : (
           <div className="table-scroll">
           <table>
@@ -101,7 +119,7 @@ export default function ClassesTab() {
               </tr>
             </thead>
             <tbody>
-              {programs.map((program) => (
+              {filteredPrograms.map((program) => (
                 <tr
                   key={program.id}
                   style={{ cursor: 'pointer' }}
