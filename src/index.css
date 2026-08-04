@@ -31,12 +31,24 @@ h3 {
   margin: 0 0 0.5rem;
 }
 
-label {
+.field-label {
   display: block;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--color-text-muted);
   margin-bottom: 0.3rem;
+}
+
+.field-group {
+  margin-bottom: 1rem;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  font-size: 0.95rem;
 }
 
 .card {

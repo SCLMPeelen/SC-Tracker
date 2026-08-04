@@ -25,7 +25,7 @@ export default function Login() {
           <h2 style={{ marginBottom: '1.25rem' }}>Sign in</h2>
 
           <div style={{ marginBottom: '1rem' }}>
-            <label htmlFor="email">Email</label>
+            <label className="field-label" htmlFor="email">Email</label>
             <input
               id="email"
               className="input"
@@ -37,7 +37,7 @@ export default function Login() {
           </div>
 
           <div style={{ marginBottom: '1.25rem' }}>
-            <label htmlFor="password">Password</label>
+            <label className="field-label" htmlFor="password">Password</label>
             <input
               id="password"
               className="input"

@@ -67,30 +67,39 @@ export default function SkillProgressForm({ studentId, programIds, onClose }) {
   if (loading) return <p>Loading skills...</p>
 
   return (
-    <div style={{ marginTop: '0.5rem', padding: '0.75rem', border: '1px solid #ddd' }}>
+    <div>
       {skills.length === 0 && <p>No skills found for this student's programs.</p>}
       {skills.map((skill) => (
-        <div key={skill.id} style={{ marginBottom: '0.5rem' }}>
-          <label>
-            {skill.name}{' '}
-            <select
-              value={progressBySkillId[skill.id] ?? 'not_started'}
-              onChange={(e) => handleStatusChange(skill.id, e.target.value)}
-              disabled={savingSkillId === skill.id}
-            >
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option.replace('_', ' ')}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div
+          key={skill.id}
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '1rem',
+            padding: '0.5rem 0',
+          }}
+        >
+          <span>{skill.name}</span>
+          <select
+            className="input"
+            value={progressBySkillId[skill.id] ?? 'not_started'}
+            onChange={(e) => handleStatusChange(skill.id, e.target.value)}
+            disabled={savingSkillId === skill.id}
+            style={{ width: 'auto' }}
+          >
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option.replace('_', ' ')}
+              </option>
+            ))}
+          </select>
         </div>
       ))}
 
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
 
-      <button type="button" onClick={onClose}>
+      <button type="button" className="btn btn-secondary" onClick={onClose} style={{ marginTop: '0.75rem' }}>
         Done
       </button>
     </div>

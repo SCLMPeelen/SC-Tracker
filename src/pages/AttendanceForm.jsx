@@ -43,51 +43,51 @@ export default function AttendanceForm({ studentId, onSaved, onCancel }) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ marginTop: '0.5rem', padding: '0.75rem', border: '1px solid #ddd' }}
-    >
-      <div style={{ marginBottom: '0.5rem' }}>
-        <label>
-          Date{' '}
-          <input
-            type="date"
-            value={sessionDate}
-            onChange={(e) => setSessionDate(e.target.value)}
-            required
-          />
+    <form onSubmit={handleSubmit}>
+      <div className="field-group">
+        <label className="field-label" htmlFor="attendance-date">
+          Date
         </label>
+        <input
+          id="attendance-date"
+          className="input"
+          type="date"
+          value={sessionDate}
+          onChange={(e) => setSessionDate(e.target.value)}
+          required
+          style={{ maxWidth: 200 }}
+        />
       </div>
 
-      <div style={{ marginBottom: '0.5rem' }}>
-        <label>
+      <div className="field-group" style={{ display: 'flex', gap: '1.25rem' }}>
+        <label className="checkbox-row">
           <input
             type="radio"
             name="status"
             value="present"
             checked={status === 'present'}
             onChange={() => setStatus('present')}
-          />{' '}
+          />
           Present
-        </label>{' '}
-        <label>
+        </label>
+        <label className="checkbox-row">
           <input
             type="radio"
             name="status"
             value="absent"
             checked={status === 'absent'}
             onChange={() => setStatus('absent')}
-          />{' '}
+          />
           Absent
         </label>
       </div>
 
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
 
-      <button type="submit" disabled={saving}>
+      <button type="submit" className="btn btn-primary" disabled={saving}>
         {saving ? 'Saving...' : 'Save attendance'}
       </button>
-      <button type="button" onClick={onCancel} style={{ marginLeft: '0.5rem' }}>
+      <button type="button" className="btn btn-secondary" onClick={onCancel} style={{ marginLeft: '0.5rem' }}>
         Cancel
       </button>
     </form>

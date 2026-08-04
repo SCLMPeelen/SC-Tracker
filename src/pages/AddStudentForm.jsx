@@ -67,54 +67,51 @@ export default function AddStudentForm({ onAdded, onCancel }) {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ marginBottom: '2rem', padding: '1rem', border: '1px solid #ddd' }}
-    >
-      <h2>Add student</h2>
-
-      <div style={{ marginBottom: '1rem' }}>
-        <label>
+    <form onSubmit={handleSubmit}>
+      <div className="field-group">
+        <label className="field-label" htmlFor="student-name">
           Name
-          <br />
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            style={{ width: '100%' }}
-          />
         </label>
+        <input
+          id="student-name"
+          className="input"
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+        />
       </div>
 
-      <div style={{ marginBottom: '1rem' }}>
-        <label>
+      <div className="field-group">
+        <label className="field-label" htmlFor="student-parent">
           Parent account (optional)
-          <br />
-          <select
-            value={parentProfileId}
-            onChange={(e) => setParentProfileId(e.target.value)}
-            style={{ width: '100%' }}
-          >
-            <option value="">No parent linked yet</option>
-            {parents.map((parent) => (
-              <option key={parent.id} value={parent.id}>
-                {parent.full_name}
-              </option>
-            ))}
-          </select>
         </label>
+        <select
+          id="student-parent"
+          className="input"
+          value={parentProfileId}
+          onChange={(e) => setParentProfileId(e.target.value)}
+        >
+          <option value="">No parent linked yet</option>
+          {parents.map((parent) => (
+            <option key={parent.id} value={parent.id}>
+              {parent.full_name}
+            </option>
+          ))}
+        </select>
       </div>
 
-      <div style={{ marginBottom: '1rem' }}>
-        <p style={{ marginBottom: '0.25rem' }}>Programs</p>
+      <div className="field-group">
+        <p className="field-label" style={{ marginBottom: '0.4rem' }}>
+          Programs
+        </p>
         {programs.map((program) => (
-          <label key={program.id} style={{ display: 'block' }}>
+          <label key={program.id} className="checkbox-row">
             <input
               type="checkbox"
               checked={selectedProgramIds.includes(program.id)}
               onChange={() => toggleProgram(program.id)}
-            />{' '}
+            />
             {program.name}
           </label>
         ))}
@@ -122,10 +119,10 @@ export default function AddStudentForm({ onAdded, onCancel }) {
 
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
 
-      <button type="submit" disabled={saving}>
+      <button type="submit" className="btn btn-primary" disabled={saving}>
         {saving ? 'Saving...' : 'Add student'}
       </button>
-      <button type="button" onClick={onCancel} style={{ marginLeft: '0.5rem' }}>
+      <button type="button" className="btn btn-secondary" onClick={onCancel} style={{ marginLeft: '0.5rem' }}>
         Cancel
       </button>
     </form>

@@ -46,17 +46,16 @@ export default function LinkStudentAccountForm({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      style={{ marginTop: '0.5rem', padding: '0.75rem', border: '1px solid #ddd' }}
-    >
-      <label>
-        Student's own login
-        <br />
+    <form onSubmit={handleSubmit}>
+      <div className="field-group">
+        <label className="field-label" htmlFor="student-login-select">
+          Student's own login
+        </label>
         <select
+          id="student-login-select"
+          className="input"
           value={selectedId}
           onChange={(e) => setSelectedId(e.target.value)}
-          style={{ width: '100%' }}
         >
           <option value="">Not linked yet (parent manages this account)</option>
           {studentProfiles.map((p) => (
@@ -65,18 +64,14 @@ export default function LinkStudentAccountForm({
             </option>
           ))}
         </select>
-      </label>
+      </div>
 
       {error && <p style={{ color: 'crimson' }}>{error}</p>}
 
-      <button type="submit" disabled={saving} style={{ marginTop: '0.5rem' }}>
+      <button type="submit" className="btn btn-primary" disabled={saving}>
         {saving ? 'Saving...' : 'Save'}
       </button>
-      <button
-        type="button"
-        onClick={onCancel}
-        style={{ marginLeft: '0.5rem', marginTop: '0.5rem' }}
-      >
+      <button type="button" className="btn btn-secondary" onClick={onCancel} style={{ marginLeft: '0.5rem' }}>
         Cancel
       </button>
     </form>
