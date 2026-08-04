@@ -211,6 +211,37 @@ tbody tr:hover {
   }
 }
 
+.progress-track {
+  width: 100%;
+  height: 8px;
+  background: var(--color-bg-page);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--color-green);
+  border-radius: 999px;
+}
+
+.stat-tile {
+  text-align: center;
+  padding: 1rem;
+}
+
+.stat-tile .stat-number {
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  line-height: 1.2;
+}
+
+.stat-tile .stat-label {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
 .print-only {
   display: none;
 }

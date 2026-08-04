@@ -158,9 +158,44 @@ export default function FamilyView() {
             const student = selectedStudent
             const classes = groupByClass(student).sort((a, b) => a.name.localeCompare(b.name))
 
+            const allGrades = classes.flatMap((c) =>
+              c.grades.map((g) => ({ ...g, gradeType: c.grade_type }))
+            )
+            const passedCount = allGrades.filter((g) =>
+              g.gradeType === 'letter' ? g.grade !== 'F' : g.grade === 'pass'
+            ).length
+            const allAttendance = classes.flatMap((c) => c.attendance)
+            const overallPresent = allAttendance.filter((a) => a.status === 'present').length
+            const overallRate =
+              allAttendance.length === 0
+                ? null
+                : Math.round((overallPresent / allAttendance.length) * 100)
+
             return (
               <div key={student.id}>
                 <h2>{student.name}</h2>
+
+                {profile.role === 'student' && classes.length > 0 && (
+                  <div
+                    className="dashboard-grid"
+                    style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '1.5rem' }}
+                  >
+                    <div className="card stat-tile">
+                      <div className="stat-number">{classes.length}</div>
+                      <div className="stat-label">Class{classes.length === 1 ? '' : 'es'}</div>
+                    </div>
+                    <div className="card stat-tile">
+                      <div className="stat-number">{passedCount}</div>
+                      <div className="stat-label">
+                        Assignment{passedCount === 1 ? '' : 's'} passed
+                      </div>
+                    </div>
+                    <div className="card stat-tile">
+                      <div className="stat-number">{overallRate !== null ? `${overallRate}%` : '—'}</div>
+                      <div className="stat-label">Overall attendance</div>
+                    </div>
+                  </div>
+                )}
 
                 {classes.length === 0 && (
                 <p style={{ color: 'var(--color-text-muted)' }}>Not enrolled in any class yet.</p>
@@ -192,12 +227,31 @@ export default function FamilyView() {
                         {cls.grade_type === 'letter' ? 'Letter grade' : 'Pass / Fail'}
                       </span>
                     </div>
-                    <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '0.75rem' }}>
+                    <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '0.5rem' }}>
                       {nextDate
                         ? `Next class: ${formatDateWithWeekday(nextDate)}`
                         : 'No upcoming class dates scheduled'}
-                      {attendanceRate !== null && ` · Attendance: ${attendanceRate}%`}
                     </p>
+
+                    {attendanceRate !== null && (
+                      <div style={{ marginBottom: '0.75rem', maxWidth: 280 }}>
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            fontSize: '0.8rem',
+                            color: 'var(--color-text-muted)',
+                            marginBottom: '0.25rem',
+                          }}
+                        >
+                          <span>Attendance</span>
+                          <span>{attendanceRate}%</span>
+                        </div>
+                        <div className="progress-track">
+                          <div className="progress-fill" style={{ width: `${attendanceRate}%` }} />
+                        </div>
+                      </div>
+                    )}
 
                     {teammatesByProgramId[cls.id]?.length > 0 && (
                       <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '0.75rem' }}>
