@@ -163,6 +163,7 @@ export default function ClassGrades({ programId, gradeType }) {
         ) : assignments.length === 0 ? (
           <p style={{ padding: '1.5rem' }}>No assignments yet.</p>
         ) : (
+          <div className="table-scroll">
           <table>
             <thead>
               <tr>
@@ -249,6 +250,7 @@ export default function ClassGrades({ programId, gradeType }) {
               )}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>

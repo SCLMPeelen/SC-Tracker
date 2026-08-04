@@ -89,6 +89,7 @@ export default function ClassesTab() {
         ) : programs.length === 0 ? (
           <p style={{ padding: '1.5rem' }}>No classes yet.</p>
         ) : (
+          <div className="table-scroll">
           <table>
             <thead>
               <tr>
@@ -121,6 +122,7 @@ export default function ClassesTab() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>

@@ -72,6 +72,7 @@ export default function StudentsTab() {
         ) : students.length === 0 ? (
           <p style={{ padding: '1.5rem' }}>No students yet.</p>
         ) : (
+          <div className="table-scroll">
           <table>
             <thead>
               <tr>
@@ -125,6 +126,7 @@ export default function StudentsTab() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 

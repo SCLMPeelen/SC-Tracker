@@ -22,7 +22,7 @@ export default function StaffDashboard() {
       <WelcomeBanner title={`Welcome, ${profile.full_name}`} subtitle="Staff dashboard" />
 
       <div className="page-container">
-        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
           <button
             className={tab === 'classes' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
             onClick={() => setTab('classes')}
