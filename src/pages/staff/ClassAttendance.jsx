@@ -74,8 +74,11 @@ export default function ClassAttendance({ programId }) {
     setLoading(false)
   }
 
-  function setStatus(studentId, status) {
-    setStatusByStudentId((current) => ({ ...current, [studentId]: status }))
+  function toggleStatus(studentId) {
+    setStatusByStudentId((current) => ({
+      ...current,
+      [studentId]: current[studentId] === 'present' ? 'absent' : 'present',
+    }))
   }
 
   async function handleSave() {
@@ -166,26 +169,20 @@ export default function ClassAttendance({ programId }) {
               }}
             >
               <span>{s.name}</span>
-              <div style={{ display: 'flex', gap: '1rem' }}>
-                <label className="checkbox-row">
-                  <input
-                    type="radio"
-                    name={`status-${s.id}`}
-                    checked={statusByStudentId[s.id] === 'present'}
-                    onChange={() => setStatus(s.id, 'present')}
-                  />
-                  Present
-                </label>
-                <label className="checkbox-row">
-                  <input
-                    type="radio"
-                    name={`status-${s.id}`}
-                    checked={statusByStudentId[s.id] === 'absent'}
-                    onChange={() => setStatus(s.id, 'absent')}
-                  />
-                  Absent
-                </label>
-              </div>
+              <button
+                type="button"
+                onClick={() => toggleStatus(s.id)}
+                className={`badge ${statusByStudentId[s.id] === 'present' ? 'badge-green' : 'badge-pink'}`}
+                style={{
+                  border: 'none',
+                  cursor: 'pointer',
+                  padding: '0.6rem 1.25rem',
+                  fontSize: '0.9rem',
+                  minWidth: '96px',
+                }}
+              >
+                {statusByStudentId[s.id] === 'present' ? 'Present' : 'Absent'}
+              </button>
             </div>
           ))}
 
