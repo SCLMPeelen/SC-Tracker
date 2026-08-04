@@ -4,16 +4,44 @@ import { useAuth } from '../AuthContext'
 import TopBar from '../components/TopBar'
 import WelcomeBanner from '../components/WelcomeBanner'
 
-const STATUS_LABELS = {
-  not_started: 'Not started',
-  in_progress: 'In progress',
-  mastered: 'Mastered',
+function todayIsoDate() {
+  return new Date().toISOString().slice(0, 10)
 }
 
-const STATUS_BADGE_CLASS = {
-  not_started: 'badge-gray',
-  in_progress: 'badge-orange',
-  mastered: 'badge-green',
+// Groups a student's flat attendance/grades/enrollment rows by class,
+// since each of those tables just links back to a program_id.
+function groupByClass(student) {
+  const classes = {}
+
+  student.student_programs.forEach((sp) => {
+    classes[sp.programs.id] = {
+      ...sp.programs,
+      attendance: [],
+      grades: [],
+    }
+  })
+
+  student.attendance.forEach((a) => {
+    if (classes[a.program_id]) classes[a.program_id].attendance.push(a)
+  })
+
+  student.assignment_grades.forEach((g) => {
+    const programId = g.assignments.program_id
+    if (classes[programId]) {
+      classes[programId].grades.push({ name: g.assignments.name, grade: g.grade })
+    }
+  })
+
+  return Object.values(classes)
+}
+
+function nextSessionDate(classSessions) {
+  const today = todayIsoDate()
+  const upcoming = classSessions
+    .map((s) => s.session_date)
+    .filter((d) => d >= today)
+    .sort()
+  return upcoming[0] ?? null
 }
 
 // Read-only view for parents and students. RLS on the students table
@@ -24,22 +52,26 @@ export default function FamilyView() {
   const { profile } = useAuth()
   const [students, setStudents] = useState([])
   const [loading, setLoading] = useState(true)
+  const [selectedStudentId, setSelectedStudentId] = useState(null)
 
   useEffect(() => {
     supabase
       .from('students')
       .select(
         `id, name,
-         student_programs ( programs ( name ) ),
-         skill_progress ( status, updated_at, skills ( name ) ),
-         attendance ( session_date, status )`
+         student_programs ( programs ( id, name, grade_type, class_sessions ( session_date ) ) ),
+         attendance ( session_date, status, program_id ),
+         assignment_grades ( grade, assignments ( name, program_id ) )`
       )
       .order('name')
       .then(({ data }) => {
         setStudents(data ?? [])
+        setSelectedStudentId(data?.[0]?.id ?? null)
         setLoading(false)
       })
   }, [])
+
+  const selectedStudent = students.find((s) => s.id === selectedStudentId)
 
   return (
     <div>
@@ -55,94 +87,143 @@ export default function FamilyView() {
         {loading && <p>Loading...</p>}
         {!loading && students.length === 0 && <p>No students linked to this account yet.</p>}
 
-        {students.map((student) => {
-          const skills = [...student.skill_progress].sort((a, b) =>
-            a.skills.name.localeCompare(b.skills.name)
-          )
-          const attendance = [...student.attendance].sort((a, b) =>
-            b.session_date.localeCompare(a.session_date)
-          )
+        {students.length > 1 && (
+          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
+            {students.map((s) => (
+              <button
+                key={s.id}
+                className={s.id === selectedStudentId ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+                onClick={() => setSelectedStudentId(s.id)}
+              >
+                {s.name}
+              </button>
+            ))}
+          </div>
+        )}
 
-          return (
-            <div key={student.id} style={{ marginBottom: '2rem' }}>
-              <h2>{student.name}</h2>
-              <p style={{ color: 'var(--color-text-muted)', marginBottom: '1rem' }}>
-                {student.student_programs.map((sp) => sp.programs.name).join(', ') ||
-                  'Not enrolled in any program'}
-              </p>
+        {selectedStudent &&
+          (() => {
+            const student = selectedStudent
+            const classes = groupByClass(student).sort((a, b) => a.name.localeCompare(b.name))
 
-              <div className="dashboard-grid">
-                <div className="card" style={{ padding: 0 }}>
-                  <div className="card-header">
-                    <h3>Skills</h3>
+            return (
+              <div key={student.id}>
+                <h2>{student.name}</h2>
+
+                {classes.length === 0 && (
+                <p style={{ color: 'var(--color-text-muted)' }}>Not enrolled in any class yet.</p>
+              )}
+
+              {classes.map((cls) => {
+                const attendance = [...cls.attendance].sort((a, b) =>
+                  b.session_date.localeCompare(a.session_date)
+                )
+                const presentCount = attendance.filter((a) => a.status === 'present').length
+                const attendanceRate =
+                  attendance.length === 0
+                    ? null
+                    : Math.round((presentCount / attendance.length) * 100)
+                const nextDate = nextSessionDate(cls.class_sessions)
+
+                return (
+                  <div key={cls.id} style={{ marginBottom: '1.5rem' }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.6rem',
+                        marginBottom: '0.5rem',
+                      }}
+                    >
+                      <h3 style={{ margin: 0 }}>{cls.name}</h3>
+                      <span className="badge badge-outline">
+                        {cls.grade_type === 'letter' ? 'Letter grade' : 'Pass / Fail'}
+                      </span>
+                    </div>
+                    <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '0.75rem' }}>
+                      {nextDate ? `Next class: ${nextDate}` : 'No upcoming class dates scheduled'}
+                      {attendanceRate !== null && ` · Attendance: ${attendanceRate}%`}
+                    </p>
+
+                    <div className="dashboard-grid">
+                      <div className="card" style={{ padding: 0 }}>
+                        <div className="card-header">
+                          <h3>Grades</h3>
+                        </div>
+                        {cls.grades.length === 0 ? (
+                          <p style={{ padding: '1.25rem' }}>No grades recorded yet.</p>
+                        ) : (
+                          <ul style={{ listStyle: 'none', padding: '0.5rem 1.25rem', margin: 0 }}>
+                            {cls.grades.map((g, i) => (
+                              <li
+                                key={i}
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  padding: '0.6rem 0',
+                                  borderBottom:
+                                    i < cls.grades.length - 1 ? '1px solid var(--color-border)' : 'none',
+                                }}
+                              >
+                                <span>{g.name}</span>
+                                <span
+                                  className={`badge ${
+                                    cls.grade_type === 'letter'
+                                      ? 'badge-outline'
+                                      : g.grade === 'pass'
+                                        ? 'badge-green'
+                                        : 'badge-pink'
+                                  }`}
+                                >
+                                  {cls.grade_type === 'letter'
+                                    ? g.grade
+                                    : g.grade[0].toUpperCase() + g.grade.slice(1)}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      <div className="card" style={{ padding: 0 }}>
+                        <div className="card-header">
+                          <h3>Attendance</h3>
+                        </div>
+                        {attendance.length === 0 ? (
+                          <p style={{ padding: '1.25rem' }}>No attendance recorded yet.</p>
+                        ) : (
+                          <ul style={{ listStyle: 'none', padding: '0.5rem 1.25rem', margin: 0 }}>
+                            {attendance.map((a, i) => (
+                              <li
+                                key={i}
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  padding: '0.6rem 0',
+                                  borderBottom:
+                                    i < attendance.length - 1 ? '1px solid var(--color-border)' : 'none',
+                                }}
+                              >
+                                <span>{a.session_date}</span>
+                                <span
+                                  className={`badge ${a.status === 'present' ? 'badge-green' : 'badge-pink'}`}
+                                >
+                                  {a.status}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                  {skills.length === 0 ? (
-                    <p style={{ padding: '1.25rem' }}>No skill progress recorded yet.</p>
-                  ) : (
-                    <ul style={{ listStyle: 'none', padding: '0.5rem 1.25rem', margin: 0 }}>
-                      {skills.map((sp, i) => (
-                        <li
-                          key={i}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            padding: '0.6rem 0',
-                            borderBottom: i < skills.length - 1 ? '1px solid var(--color-border)' : 'none',
-                          }}
-                        >
-                          <span>{sp.skills.name}</span>
-                          <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <span
-                              style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}
-                            >
-                              {new Date(sp.updated_at).toLocaleDateString()}
-                            </span>
-                            <span className={`badge ${STATUS_BADGE_CLASS[sp.status]}`}>
-                              {STATUS_LABELS[sp.status]}
-                            </span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                <div className="card" style={{ padding: 0 }}>
-                  <div className="card-header">
-                    <h3>Attendance</h3>
-                  </div>
-                  {attendance.length === 0 ? (
-                    <p style={{ padding: '1.25rem' }}>No attendance recorded yet.</p>
-                  ) : (
-                    <ul style={{ listStyle: 'none', padding: '0.5rem 1.25rem', margin: 0 }}>
-                      {attendance.map((a, i) => (
-                        <li
-                          key={i}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            padding: '0.6rem 0',
-                            borderBottom:
-                              i < attendance.length - 1 ? '1px solid var(--color-border)' : 'none',
-                          }}
-                        >
-                          <span>{a.session_date}</span>
-                          <span
-                            className={`badge ${a.status === 'present' ? 'badge-green' : 'badge-pink'}`}
-                          >
-                            {a.status}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                )
+              })}
               </div>
-            </div>
-          )
-        })}
+            )
+          })()}
       </div>
     </div>
   )
