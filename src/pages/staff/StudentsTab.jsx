@@ -3,6 +3,7 @@ import { supabase } from '../../supabaseClient'
 import AddStudentForm from '../AddStudentForm'
 import LinkStudentAccountForm from '../LinkStudentAccountForm'
 import EditStudentForm from '../EditStudentForm'
+import StudentTranscript from './StudentTranscript'
 
 export default function StudentsTab() {
   const [students, setStudents] = useState([])
@@ -10,6 +11,7 @@ export default function StudentsTab() {
   const [showAddForm, setShowAddForm] = useState(false)
   const [linkAccountStudentId, setLinkAccountStudentId] = useState(null)
   const [editStudentId, setEditStudentId] = useState(null)
+  const [transcriptStudentId, setTranscriptStudentId] = useState(null)
 
   function loadStudents() {
     setLoading(true)
@@ -34,6 +36,15 @@ export default function StudentsTab() {
 
   const activeStudent = students.find((s) => s.id === linkAccountStudentId)
   const editingStudent = students.find((s) => s.id === editStudentId)
+
+  if (transcriptStudentId) {
+    return (
+      <StudentTranscript
+        studentId={transcriptStudentId}
+        onBack={() => setTranscriptStudentId(null)}
+      />
+    )
+  }
 
   return (
     <div>
@@ -85,7 +96,23 @@ export default function StudentsTab() {
             <tbody>
               {students.map((student) => (
                 <tr key={student.id}>
-                  <td style={{ fontWeight: 600 }}>{student.name}</td>
+                  <td>
+                    <button
+                      onClick={() => setTranscriptStudentId(student.id)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        padding: 0,
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                        color: 'var(--color-primary-light)',
+                        fontSize: 'inherit',
+                        textAlign: 'left',
+                      }}
+                    >
+                      {student.name}
+                    </button>
+                  </td>
                   <td>
                     {student.student_programs.length === 0 ? (
                       <span className="badge badge-outline">None</span>
