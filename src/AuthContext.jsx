@@ -22,6 +22,19 @@ export function AuthProvider({ children }) {
     return () => listener.subscription.unsubscribe()
   }, [])
 
+  function loadProfile(userId) {
+    setLoading(true)
+    return supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single()
+      .then(({ data }) => {
+        setProfile(data)
+        setLoading(false)
+      })
+  }
+
   useEffect(() => {
     if (!session) {
       setProfile(null)
@@ -29,20 +42,16 @@ export function AuthProvider({ children }) {
       return
     }
 
-    setLoading(true)
-    supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', session.user.id)
-      .single()
-      .then(({ data }) => {
-        setProfile(data)
-        setLoading(false)
-      })
+    loadProfile(session.user.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session])
 
+  function refreshProfile() {
+    if (session) return loadProfile(session.user.id)
+  }
+
   return (
-    <AuthContext.Provider value={{ session, profile, loading }}>
+    <AuthContext.Provider value={{ session, profile, loading, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   )

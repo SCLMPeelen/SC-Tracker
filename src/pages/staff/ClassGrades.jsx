@@ -11,6 +11,9 @@ export default function ClassGrades({ programId, gradeType }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [selectedAssignmentId, setSelectedAssignmentId] = useState(null)
+  const [editingAssignmentId, setEditingAssignmentId] = useState(null)
+  const [editName, setEditName] = useState('')
+  const [deletingAssignmentId, setDeletingAssignmentId] = useState(null)
 
   function loadAssignments() {
     setLoading(true)
@@ -47,6 +50,49 @@ export default function ClassGrades({ programId, gradeType }) {
 
     setNewAssignmentName('')
     setShowAddForm(false)
+    setSaving(false)
+    loadAssignments()
+  }
+
+  function startEditing(assignment) {
+    setEditingAssignmentId(assignment.id)
+    setEditName(assignment.name)
+  }
+
+  async function handleRename(e) {
+    e.preventDefault()
+    setSaving(true)
+    setError('')
+
+    const { error: updateError } = await supabase
+      .from('assignments')
+      .update({ name: editName })
+      .eq('id', editingAssignmentId)
+
+    if (updateError) {
+      setError(updateError.message)
+      setSaving(false)
+      return
+    }
+
+    setEditingAssignmentId(null)
+    setSaving(false)
+    loadAssignments()
+  }
+
+  async function handleDelete(assignmentId) {
+    setSaving(true)
+    setError('')
+
+    const { error: deleteError } = await supabase.from('assignments').delete().eq('id', assignmentId)
+
+    if (deleteError) {
+      setError(deleteError.message)
+      setSaving(false)
+      return
+    }
+
+    setDeletingAssignmentId(null)
     setSaving(false)
     loadAssignments()
   }
@@ -125,19 +171,82 @@ export default function ClassGrades({ programId, gradeType }) {
               </tr>
             </thead>
             <tbody>
-              {assignments.map((a) => (
-                <tr key={a.id}>
-                  <td>{a.name}</td>
-                  <td>
-                    <button
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => setSelectedAssignmentId(a.id)}
-                    >
-                      Grade
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {assignments.map((a) =>
+                editingAssignmentId === a.id ? (
+                  <tr key={a.id}>
+                    <td colSpan={2}>
+                      <form
+                        onSubmit={handleRename}
+                        style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}
+                      >
+                        <input
+                          className="input"
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          required
+                          autoFocus
+                        />
+                        <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setEditingAssignmentId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                ) : deletingAssignmentId === a.id ? (
+                  <tr key={a.id}>
+                    <td colSpan={2}>
+                      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                        <span>Delete "{a.name}" and all its grades?</span>
+                        <button
+                          className="btn btn-primary btn-sm"
+                          style={{ background: '#a32d2d' }}
+                          onClick={() => handleDelete(a.id)}
+                          disabled={saving}
+                        >
+                          Yes, delete
+                        </button>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setDeletingAssignmentId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  <tr key={a.id}>
+                    <td>{a.name}</td>
+                    <td>
+                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setSelectedAssignmentId(a.id)}
+                        >
+                          Grade
+                        </button>
+                        <button className="btn btn-secondary btn-sm" onClick={() => startEditing(a)}>
+                          Rename
+                        </button>
+                        <button
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setDeletingAssignmentId(a.id)}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              )}
             </tbody>
           </table>
         )}

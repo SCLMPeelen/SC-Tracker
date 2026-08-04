@@ -37,7 +37,17 @@ export default function ClassesTab() {
 
   if (selectedProgramId) {
     const program = programs.find((p) => p.id === selectedProgramId)
-    return <ClassDetail program={program} onBack={() => setSelectedProgramId(null)} />
+    return (
+      <ClassDetail
+        program={program}
+        onBack={() => setSelectedProgramId(null)}
+        onUpdated={loadPrograms}
+        onDeleted={() => {
+          setSelectedProgramId(null)
+          loadPrograms()
+        }}
+      />
+    )
   }
 
   return (

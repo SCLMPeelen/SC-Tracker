@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import { supabase } from '../../supabaseClient'
+
+export default function ClassSettings({ program, onUpdated, onDeleted }) {
+  const [name, setName] = useState(program.name)
+  const [gradeType, setGradeType] = useState(program.grade_type)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [error, setError] = useState('')
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+
+  async function handleSave(e) {
+    e.preventDefault()
+    setSaving(true)
+    setError('')
+    setSaved(false)
+
+    const { error: updateError } = await supabase
+      .from('programs')
+      .update({ name, grade_type: gradeType })
+      .eq('id', program.id)
+
+    if (updateError) {
+      setError(updateError.message)
+      setSaving(false)
+      return
+    }
+
+    setSaving(false)
+    setSaved(true)
+    onUpdated()
+  }
+
+  async function handleDelete() {
+    setDeleting(true)
+    setError('')
+
+    const { error: deleteError } = await supabase.from('programs').delete().eq('id', program.id)
+
+    if (deleteError) {
+      setError(deleteError.message)
+      setDeleting(false)
+      return
+    }
+
+    onDeleted()
+  }
+
+  return (
+    <div>
+      <div className="card" style={{ marginBottom: '1.5rem' }}>
+        <h3>Class details</h3>
+        <form onSubmit={handleSave}>
+          <div className="field-group">
+            <label className="field-label" htmlFor="settings-name">
+              Class name
+            </label>
+            <input
+              id="settings-name"
+              className="input"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
+          </div>
+
+          <div className="field-group">
+            <p className="field-label" style={{ marginBottom: '0.4rem' }}>
+              Grading style
+            </p>
+            <label className="checkbox-row">
+              <input
+                type="radio"
+                name="settings-grade-type"
+                checked={gradeType === 'pass_fail'}
+                onChange={() => setGradeType('pass_fail')}
+              />
+              Pass / Fail
+            </label>
+            <label className="checkbox-row">
+              <input
+                type="radio"
+                name="settings-grade-type"
+                checked={gradeType === 'letter'}
+                onChange={() => setGradeType('letter')}
+              />
+              Letter grade (A–F)
+            </label>
+          </div>
+
+          {error && <p style={{ color: 'crimson' }}>{error}</p>}
+
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? 'Saving...' : 'Save changes'}
+          </button>
+          {saved && (
+            <span style={{ color: 'var(--color-primary-light)', fontSize: '0.85rem', marginLeft: '0.75rem' }}>
+              Saved!
+            </span>
+          )}
+        </form>
+      </div>
+
+      <div className="card">
+        <h3>Delete class</h3>
+        <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>
+          This permanently deletes the class along with its roster, schedule, assignments,
+          grades, and attendance history. This can't be undone.
+        </p>
+
+        {!confirmingDelete ? (
+          <button className="btn btn-secondary" onClick={() => setConfirmingDelete(true)}>
+            Delete class
+          </button>
+        ) : (
+          <div>
+            <p style={{ fontWeight: 600, marginBottom: '0.75rem' }}>
+              Are you sure? This will permanently delete "{program.name}" and all its data.
+            </p>
+            <button
+              className="btn btn-primary"
+              style={{ background: '#a32d2d' }}
+              onClick={handleDelete}
+              disabled={deleting}
+            >
+              {deleting ? 'Deleting...' : 'Yes, delete permanently'}
+            </button>
+            <button
+              className="btn btn-secondary"
+              onClick={() => setConfirmingDelete(false)}
+              style={{ marginLeft: '0.5rem' }}
+              disabled={deleting}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

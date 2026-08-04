@@ -5,6 +5,7 @@ import TopBar from '../components/TopBar'
 import WelcomeBanner from '../components/WelcomeBanner'
 import ClassesTab from './staff/ClassesTab'
 import StudentsTab from './staff/StudentsTab'
+import SettingsTab from './staff/SettingsTab'
 
 export default function StaffDashboard() {
   const { profile } = useAuth()
@@ -34,9 +35,17 @@ export default function StaffDashboard() {
           >
             Students
           </button>
+          <button
+            className={tab === 'settings' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+            onClick={() => setTab('settings')}
+          >
+            Settings
+          </button>
         </div>
 
-        {tab === 'classes' ? <ClassesTab /> : <StudentsTab />}
+        {tab === 'classes' && <ClassesTab />}
+        {tab === 'students' && <StudentsTab />}
+        {tab === 'settings' && <SettingsTab />}
       </div>
     </div>
   )
