@@ -5,6 +5,7 @@ import { downloadCsv } from '../../utils/csv'
 export default function ClassSettings({ program, onUpdated, onDeleted }) {
   const [name, setName] = useState(program.name)
   const [gradeType, setGradeType] = useState(program.grade_type)
+  const [curriculum, setCurriculum] = useState(program.curriculum ?? '')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -72,7 +73,7 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
 
     const { error: updateError } = await supabase
       .from('programs')
-      .update({ name, grade_type: gradeType })
+      .update({ name, grade_type: gradeType, curriculum })
       .eq('id', program.id)
 
     if (updateError) {
@@ -142,6 +143,20 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
               />
               Letter grade (A–F)
             </label>
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="settings-curriculum">
+              Curriculum notes (instructor reference)
+            </label>
+            <textarea
+              id="settings-curriculum"
+              className="input"
+              rows={6}
+              value={curriculum}
+              onChange={(e) => setCurriculum(e.target.value)}
+              placeholder="Lesson outline, topics to cover, links to materials, etc."
+            />
           </div>
 
           {error && <p style={{ color: 'crimson' }}>{error}</p>}
