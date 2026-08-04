@@ -1,0 +1,63 @@
+import { useState } from 'react'
+import ClassAttendance from './ClassAttendance'
+import ClassGrades from './ClassGrades'
+import ClassRoster from './ClassRoster'
+import ClassSchedule from './ClassSchedule'
+
+export default function ClassDetail({ program, onBack }) {
+  const [tab, setTab] = useState('roster')
+
+  return (
+    <div>
+      <button className="btn btn-secondary btn-sm" onClick={onBack} style={{ marginBottom: '1rem' }}>
+        ← Back to classes
+      </button>
+
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '1rem',
+        }}
+      >
+        <h1>{program.name}</h1>
+        <span className="badge badge-outline">
+          {program.grade_type === 'letter' ? 'Letter grade' : 'Pass / Fail'}
+        </span>
+      </div>
+
+      <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
+        <button
+          className={tab === 'roster' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+          onClick={() => setTab('roster')}
+        >
+          Roster
+        </button>
+        <button
+          className={tab === 'schedule' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+          onClick={() => setTab('schedule')}
+        >
+          Schedule
+        </button>
+        <button
+          className={tab === 'attendance' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+          onClick={() => setTab('attendance')}
+        >
+          Attendance
+        </button>
+        <button
+          className={tab === 'grades' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+          onClick={() => setTab('grades')}
+        >
+          Grades
+        </button>
+      </div>
+
+      {tab === 'roster' && <ClassRoster programId={program.id} />}
+      {tab === 'schedule' && <ClassSchedule program={program} />}
+      {tab === 'attendance' && <ClassAttendance programId={program.id} />}
+      {tab === 'grades' && <ClassGrades programId={program.id} gradeType={program.grade_type} />}
+    </div>
+  )
+}

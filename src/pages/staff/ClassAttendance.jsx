@@ -1,0 +1,202 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../../supabaseClient'
+
+function todayIsoDate() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+// Marks the whole class's attendance for one scheduled session date at
+// once, rather than one student at a time. Dates come from class_sessions
+// (set up on the Schedule tab) so attendance can only be taken against a
+// date the class is actually meeting.
+export default function ClassAttendance({ programId }) {
+  const [sessionDates, setSessionDates] = useState([])
+  const [sessionDate, setSessionDate] = useState('')
+  const [students, setStudents] = useState([])
+  const [statusByStudentId, setStatusByStudentId] = useState({})
+  const [loadingDates, setLoadingDates] = useState(true)
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    setLoadingDates(true)
+    supabase
+      .from('class_sessions')
+      .select('session_date')
+      .eq('program_id', programId)
+      .order('session_date')
+      .then(({ data }) => {
+        const dates = (data ?? []).map((d) => d.session_date)
+        setSessionDates(dates)
+        const today = todayIsoDate()
+        setSessionDate(dates.includes(today) ? today : dates[0] ?? '')
+        setLoadingDates(false)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [programId])
+
+  useEffect(() => {
+    if (sessionDate) loadRoster()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [programId, sessionDate])
+
+  async function loadRoster() {
+    setLoading(true)
+    setSaved(false)
+
+    const { data: enrollments } = await supabase
+      .from('student_programs')
+      .select('students ( id, name )')
+      .eq('program_id', programId)
+
+    const rosterStudents = (enrollments ?? [])
+      .map((e) => e.students)
+      .sort((a, b) => a.name.localeCompare(b.name))
+
+    const { data: existing } = await supabase
+      .from('attendance')
+      .select('student_id, status')
+      .eq('program_id', programId)
+      .eq('session_date', sessionDate)
+
+    const map = {}
+    rosterStudents.forEach((s) => {
+      map[s.id] = 'present'
+    })
+    ;(existing ?? []).forEach((row) => {
+      map[row.student_id] = row.status
+    })
+
+    setStudents(rosterStudents)
+    setStatusByStudentId(map)
+    setLoading(false)
+  }
+
+  function setStatus(studentId, status) {
+    setStatusByStudentId((current) => ({ ...current, [studentId]: status }))
+  }
+
+  async function handleSave() {
+    setSaving(true)
+    setError('')
+    setSaved(false)
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    const rows = students.map((s) => ({
+      student_id: s.id,
+      program_id: programId,
+      session_date: sessionDate,
+      status: statusByStudentId[s.id] ?? 'present',
+      recorded_by: user.id,
+    }))
+
+    const { error: upsertError } = await supabase
+      .from('attendance')
+      .upsert(rows, { onConflict: 'student_id,program_id,session_date' })
+
+    if (upsertError) {
+      setError(upsertError.message)
+      setSaving(false)
+      return
+    }
+
+    setSaving(false)
+    setSaved(true)
+  }
+
+  if (loadingDates) {
+    return (
+      <div className="card">
+        <p>Loading schedule...</p>
+      </div>
+    )
+  }
+
+  if (sessionDates.length === 0) {
+    return (
+      <div className="card">
+        <p>
+          No meeting dates set up for this class yet. Add some on the <strong>Schedule</strong> tab
+          first, then come back here to take attendance.
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="card">
+      <div className="field-group" style={{ maxWidth: 240 }}>
+        <label className="field-label" htmlFor="session-date">
+          Class date
+        </label>
+        <select
+          id="session-date"
+          className="input"
+          value={sessionDate}
+          onChange={(e) => setSessionDate(e.target.value)}
+        >
+          {sessionDates.map((d) => (
+            <option key={d} value={d}>
+              {d}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {loading ? (
+        <p>Loading roster...</p>
+      ) : students.length === 0 ? (
+        <p>No students enrolled in this class yet.</p>
+      ) : (
+        <>
+          {students.map((s) => (
+            <div
+              key={s.id}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '0.5rem 0',
+                borderBottom: '1px solid var(--color-border)',
+              }}
+            >
+              <span>{s.name}</span>
+              <div style={{ display: 'flex', gap: '1rem' }}>
+                <label className="checkbox-row">
+                  <input
+                    type="radio"
+                    name={`status-${s.id}`}
+                    checked={statusByStudentId[s.id] === 'present'}
+                    onChange={() => setStatus(s.id, 'present')}
+                  />
+                  Present
+                </label>
+                <label className="checkbox-row">
+                  <input
+                    type="radio"
+                    name={`status-${s.id}`}
+                    checked={statusByStudentId[s.id] === 'absent'}
+                    onChange={() => setStatus(s.id, 'absent')}
+                  />
+                  Absent
+                </label>
+              </div>
+            </div>
+          ))}
+
+          {error && <p style={{ color: 'crimson', marginTop: '0.75rem' }}>{error}</p>}
+          {saved && <p style={{ color: 'var(--color-primary-light)', marginTop: '0.75rem' }}>Saved!</p>}
+
+          <button className="btn btn-primary" onClick={handleSave} disabled={saving} style={{ marginTop: '1rem' }}>
+            {saving ? 'Saving...' : 'Save attendance'}
+          </button>
+        </>
+      )}
+    </div>
+  )
+}

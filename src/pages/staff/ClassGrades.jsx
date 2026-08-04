@@ -1,0 +1,284 @@
+import { useEffect, useState } from 'react'
+import { supabase } from '../../supabaseClient'
+
+const LETTER_GRADES = ['A', 'B', 'C', 'D', 'F']
+
+export default function ClassGrades({ programId, gradeType }) {
+  const [assignments, setAssignments] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [newAssignmentName, setNewAssignmentName] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState(null)
+
+  function loadAssignments() {
+    setLoading(true)
+    supabase
+      .from('assignments')
+      .select('id, name')
+      .eq('program_id', programId)
+      .order('sort_order')
+      .then(({ data }) => {
+        setAssignments(data ?? [])
+        setLoading(false)
+      })
+  }
+
+  useEffect(() => {
+    loadAssignments()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [programId])
+
+  async function handleAddAssignment(e) {
+    e.preventDefault()
+    setSaving(true)
+    setError('')
+
+    const { error: insertError } = await supabase
+      .from('assignments')
+      .insert({ program_id: programId, name: newAssignmentName, sort_order: assignments.length })
+
+    if (insertError) {
+      setError(insertError.message)
+      setSaving(false)
+      return
+    }
+
+    setNewAssignmentName('')
+    setShowAddForm(false)
+    setSaving(false)
+    loadAssignments()
+  }
+
+  if (selectedAssignmentId) {
+    const assignment = assignments.find((a) => a.id === selectedAssignmentId)
+    return (
+      <AssignmentGrading
+        programId={programId}
+        assignment={assignment}
+        gradeType={gradeType}
+        onBack={() => setSelectedAssignmentId(null)}
+      />
+    )
+  }
+
+  return (
+    <div>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '1rem',
+        }}
+      >
+        <h3 style={{ margin: 0 }}>Assignments</h3>
+        {!showAddForm && (
+          <button className="btn btn-primary btn-sm" onClick={() => setShowAddForm(true)}>
+            + Add assignment
+          </button>
+        )}
+      </div>
+
+      {showAddForm && (
+        <form onSubmit={handleAddAssignment} className="card" style={{ marginBottom: '1rem' }}>
+          <div className="field-group">
+            <label className="field-label" htmlFor="assignment-name">
+              Assignment name
+            </label>
+            <input
+              id="assignment-name"
+              className="input"
+              type="text"
+              value={newAssignmentName}
+              onChange={(e) => setNewAssignmentName(e.target.value)}
+              required
+            />
+          </div>
+          {error && <p style={{ color: 'crimson' }}>{error}</p>}
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            {saving ? 'Saving...' : 'Add assignment'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setShowAddForm(false)}
+            style={{ marginLeft: '0.5rem' }}
+          >
+            Cancel
+          </button>
+        </form>
+      )}
+
+      <div className="card" style={{ padding: 0 }}>
+        {loading ? (
+          <p style={{ padding: '1.5rem' }}>Loading assignments...</p>
+        ) : assignments.length === 0 ? (
+          <p style={{ padding: '1.5rem' }}>No assignments yet.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Assignment</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {assignments.map((a) => (
+                <tr key={a.id}>
+                  <td>{a.name}</td>
+                  <td>
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setSelectedAssignmentId(a.id)}
+                    >
+                      Grade
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function AssignmentGrading({ programId, assignment, gradeType, onBack }) {
+  const [students, setStudents] = useState([])
+  const [gradeByStudentId, setGradeByStudentId] = useState({})
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState(false)
+
+  const gradeOptions = gradeType === 'letter' ? LETTER_GRADES : ['pass', 'fail']
+
+  useEffect(() => {
+    loadRoster()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assignment.id])
+
+  async function loadRoster() {
+    setLoading(true)
+
+    const { data: enrollments } = await supabase
+      .from('student_programs')
+      .select('students ( id, name )')
+      .eq('program_id', programId)
+
+    const rosterStudents = (enrollments ?? [])
+      .map((e) => e.students)
+      .sort((a, b) => a.name.localeCompare(b.name))
+
+    const { data: existing } = await supabase
+      .from('assignment_grades')
+      .select('student_id, grade')
+      .eq('assignment_id', assignment.id)
+
+    const map = {}
+    ;(existing ?? []).forEach((row) => {
+      map[row.student_id] = row.grade
+    })
+
+    setStudents(rosterStudents)
+    setGradeByStudentId(map)
+    setLoading(false)
+  }
+
+  function setGrade(studentId, grade) {
+    setGradeByStudentId((current) => ({ ...current, [studentId]: grade }))
+  }
+
+  async function handleSave() {
+    setSaving(true)
+    setError('')
+    setSaved(false)
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+
+    const rows = students
+      .filter((s) => gradeByStudentId[s.id])
+      .map((s) => ({
+        student_id: s.id,
+        assignment_id: assignment.id,
+        grade: gradeByStudentId[s.id],
+        graded_by: user.id,
+        graded_at: new Date().toISOString(),
+      }))
+
+    if (rows.length === 0) {
+      setSaving(false)
+      return
+    }
+
+    const { error: upsertError } = await supabase
+      .from('assignment_grades')
+      .upsert(rows, { onConflict: 'student_id,assignment_id' })
+
+    if (upsertError) {
+      setError(upsertError.message)
+      setSaving(false)
+      return
+    }
+
+    setSaving(false)
+    setSaved(true)
+  }
+
+  return (
+    <div className="card">
+      <button className="btn btn-secondary btn-sm" onClick={onBack} style={{ marginBottom: '1rem' }}>
+        ← Back to assignments
+      </button>
+      <h3>{assignment.name}</h3>
+
+      {loading ? (
+        <p>Loading roster...</p>
+      ) : students.length === 0 ? (
+        <p>No students enrolled in this class yet.</p>
+      ) : (
+        <>
+          {students.map((s) => (
+            <div
+              key={s.id}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '0.5rem 0',
+                borderBottom: '1px solid var(--color-border)',
+              }}
+            >
+              <span>{s.name}</span>
+              <select
+                className="input"
+                style={{ width: 'auto' }}
+                value={gradeByStudentId[s.id] ?? ''}
+                onChange={(e) => setGrade(s.id, e.target.value)}
+              >
+                <option value="">Not graded</option>
+                {gradeOptions.map((g) => (
+                  <option key={g} value={g}>
+                    {gradeType === 'letter' ? g : g[0].toUpperCase() + g.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+
+          {error && <p style={{ color: 'crimson', marginTop: '0.75rem' }}>{error}</p>}
+          {saved && <p style={{ color: 'var(--color-primary-light)', marginTop: '0.75rem' }}>Saved!</p>}
+
+          <button className="btn btn-primary" onClick={handleSave} disabled={saving} style={{ marginTop: '1rem' }}>
+            {saving ? 'Saving...' : 'Save grades'}
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
