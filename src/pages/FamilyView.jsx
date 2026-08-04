@@ -45,6 +45,14 @@ function nextSessionDate(classSessions) {
   return upcoming[0] ?? null
 }
 
+// Parses as a local date (not UTC) so "2026-08-11" doesn't shift a day
+// when formatted, then renders like "Tuesday, Aug 11".
+function formatDateWithWeekday(isoDate) {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  const date = new Date(y, m - 1, d)
+  return date.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
+}
+
 // Read-only view for parents and students. RLS on the students table
 // already limits results to whichever student(s) this account is linked
 // to (as parent_profile_id or student_profile_id) — no extra filtering
@@ -61,7 +69,10 @@ export default function FamilyView() {
       .from('students')
       .select(
         `id, name,
-         student_programs ( programs ( id, name, grade_type, class_sessions ( session_date ) ) ),
+         student_programs ( programs ( id, name, grade_type,
+           class_sessions ( session_date ),
+           class_announcements ( id, message, created_at )
+         ) ),
          attendance ( session_date, status, program_id ),
          assignment_grades ( grade, assignments ( name, program_id ) )`
       )
@@ -154,9 +165,33 @@ export default function FamilyView() {
                       </span>
                     </div>
                     <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '0.75rem' }}>
-                      {nextDate ? `Next class: ${nextDate}` : 'No upcoming class dates scheduled'}
+                      {nextDate
+                        ? `Next class: ${formatDateWithWeekday(nextDate)}`
+                        : 'No upcoming class dates scheduled'}
                       {attendanceRate !== null && ` · Attendance: ${attendanceRate}%`}
                     </p>
+
+                    {cls.class_announcements.length > 0 && (
+                      <div className="card" style={{ marginBottom: '1rem' }}>
+                        {[...cls.class_announcements]
+                          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+                          .map((a, i, arr) => (
+                            <div
+                              key={a.id}
+                              style={{
+                                paddingBottom: i < arr.length - 1 ? '0.75rem' : 0,
+                                marginBottom: i < arr.length - 1 ? '0.75rem' : 0,
+                                borderBottom: i < arr.length - 1 ? '1px solid var(--color-border)' : 'none',
+                              }}
+                            >
+                              <p style={{ margin: 0 }}>{a.message}</p>
+                              <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
+                                {new Date(a.created_at).toLocaleDateString()}
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+                    )}
 
                     <div className="dashboard-grid">
                       <div className="card" style={{ padding: 0 }}>

@@ -4,6 +4,7 @@ import ClassGrades from './ClassGrades'
 import ClassRoster from './ClassRoster'
 import ClassSchedule from './ClassSchedule'
 import ClassSettings from './ClassSettings'
+import ClassAnnouncements from './ClassAnnouncements'
 
 export default function ClassDetail({ program, onBack, onUpdated, onDeleted }) {
   const [tab, setTab] = useState('roster')
@@ -54,6 +55,12 @@ export default function ClassDetail({ program, onBack, onUpdated, onDeleted }) {
           Grades
         </button>
         <button
+          className={tab === 'announcements' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+          onClick={() => setTab('announcements')}
+        >
+          Announcements
+        </button>
+        <button
           className={tab === 'settings' ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
           onClick={() => setTab('settings')}
         >
@@ -65,6 +72,7 @@ export default function ClassDetail({ program, onBack, onUpdated, onDeleted }) {
       {tab === 'schedule' && <ClassSchedule program={program} />}
       {tab === 'attendance' && <ClassAttendance programId={program.id} />}
       {tab === 'grades' && <ClassGrades programId={program.id} gradeType={program.grade_type} />}
+      {tab === 'announcements' && <ClassAnnouncements programId={program.id} />}
       {tab === 'settings' && (
         <ClassSettings program={program} onUpdated={onUpdated} onDeleted={onDeleted} />
       )}
