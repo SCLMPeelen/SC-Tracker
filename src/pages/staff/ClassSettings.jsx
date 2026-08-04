@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { supabase } from '../../supabaseClient'
+import { useAuth } from '../../AuthContext'
 import { downloadCsv } from '../../utils/csv'
 
 export default function ClassSettings({ program, onUpdated, onDeleted }) {
+  const { profile } = useAuth()
+  const isAdmin = profile.staff_tier === 'admin'
   const [name, setName] = useState(program.name)
   const [gradeType, setGradeType] = useState(program.grade_type)
   const [curriculum, setCurriculum] = useState(program.curriculum ?? '')
@@ -232,6 +235,7 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
         {exportError && <p style={{ color: 'crimson', marginTop: '0.75rem' }}>{exportError}</p>}
       </div>
 
+      {isAdmin ? (
       <div className="card">
         <h3>Delete class</h3>
         <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>
@@ -267,6 +271,14 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
           </div>
         )}
       </div>
+      ) : (
+        <div className="card">
+          <h3>Delete class</h3>
+          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', margin: 0 }}>
+            Only admin staff can delete a class.
+          </p>
+        </div>
+      )}
     </div>
   )
 }

@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../supabaseClient'
+import { useAuth } from '../AuthContext'
 
 export default function EditStudentForm({ student, onSaved, onDeleted, onCancel }) {
+  const { profile } = useAuth()
+  const isAdmin = profile.staff_tier === 'admin'
   const [name, setName] = useState(student.name)
   const [parents, setParents] = useState([])
   const [parentProfileId, setParentProfileId] = useState(student.parent_profile_id ?? '')
@@ -113,7 +116,11 @@ export default function EditStudentForm({ student, onSaved, onDeleted, onCancel 
       </form>
 
       <div style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid var(--color-border)' }}>
-        {!confirmingDelete ? (
+        {!isAdmin ? (
+          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>
+            Only admin staff can delete a student.
+          </p>
+        ) : !confirmingDelete ? (
           <button className="btn btn-secondary" onClick={() => setConfirmingDelete(true)}>
             Delete student
           </button>

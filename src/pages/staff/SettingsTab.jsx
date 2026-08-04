@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../supabaseClient'
+import { useAuth } from '../../AuthContext'
 import ClassDetail from './ClassDetail'
 import AccountSettings from '../AccountSettings'
+import ManageStaff from './ManageStaff'
 
 const GRADE_TYPE_LABELS = {
   pass_fail: 'Pass / Fail',
@@ -11,6 +13,7 @@ const GRADE_TYPE_LABELS = {
 // "Templates" here just means: any class, opened for editing (name,
 // grading style, assignments) without going through the Classes list.
 export default function SettingsTab() {
+  const { profile } = useAuth()
   const [programs, setPrograms] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -56,6 +59,12 @@ export default function SettingsTab() {
       <div style={{ marginBottom: '1.5rem' }}>
         <AccountSettings />
       </div>
+
+      {profile.staff_tier === 'admin' && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <ManageStaff />
+        </div>
+      )}
 
       <div className="card" style={{ padding: 0 }}>
         <div className="card-header">
