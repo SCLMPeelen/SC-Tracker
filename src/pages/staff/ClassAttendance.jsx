@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../supabaseClient'
+import ClassAttendanceImport from './ClassAttendanceImport'
 
 function todayIsoDate() {
   return new Date().toISOString().slice(0, 10)
@@ -7,22 +8,23 @@ function todayIsoDate() {
 
 // Marks the whole class's attendance for one scheduled session date at
 // once, rather than one student at a time. Dates come from class_sessions
-// (set up on the Schedule tab) so attendance can only be taken against a
-// date the class is actually meeting.
+// (set up on the Schedule tab, or via CSV import) so attendance can only
+// be taken against a date the class is actually meeting.
 export default function ClassAttendance({ programId }) {
   const [sessionDates, setSessionDates] = useState([])
   const [sessionDate, setSessionDate] = useState('')
-  const [students, setStudents] = useState([])
+  const [roster, setRoster] = useState([]) // enrolled students, independent of the selected date
   const [statusByStudentId, setStatusByStudentId] = useState({})
   const [loadingDates, setLoadingDates] = useState(true)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [showImport, setShowImport] = useState(false)
 
-  useEffect(() => {
+  function loadSessionDates() {
     setLoadingDates(true)
-    supabase
+    return supabase
       .from('class_sessions')
       .select('session_date')
       .eq('program_id', programId)
@@ -30,30 +32,42 @@ export default function ClassAttendance({ programId }) {
       .then(({ data }) => {
         const dates = (data ?? []).map((d) => d.session_date)
         setSessionDates(dates)
-        const today = todayIsoDate()
-        setSessionDate(dates.includes(today) ? today : dates[0] ?? '')
+        setSessionDate((current) => {
+          if (dates.includes(current)) return current
+          const today = todayIsoDate()
+          return dates.includes(today) ? today : (dates[0] ?? '')
+        })
         setLoadingDates(false)
       })
+  }
+
+  function loadRoster() {
+    return supabase
+      .from('student_programs')
+      .select('students ( id, name )')
+      .eq('program_id', programId)
+      .then(({ data }) => {
+        const rosterStudents = (data ?? [])
+          .map((e) => e.students)
+          .sort((a, b) => a.name.localeCompare(b.name))
+        setRoster(rosterStudents)
+      })
+  }
+
+  useEffect(() => {
+    loadSessionDates()
+    loadRoster()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [programId])
 
   useEffect(() => {
-    if (sessionDate) loadRoster()
+    if (sessionDate) loadStatuses()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [programId, sessionDate])
+  }, [sessionDate, roster])
 
-  async function loadRoster() {
+  async function loadStatuses() {
     setLoading(true)
     setSaved(false)
-
-    const { data: enrollments } = await supabase
-      .from('student_programs')
-      .select('students ( id, name )')
-      .eq('program_id', programId)
-
-    const rosterStudents = (enrollments ?? [])
-      .map((e) => e.students)
-      .sort((a, b) => a.name.localeCompare(b.name))
 
     const { data: existing } = await supabase
       .from('attendance')
@@ -62,14 +76,13 @@ export default function ClassAttendance({ programId }) {
       .eq('session_date', sessionDate)
 
     const map = {}
-    rosterStudents.forEach((s) => {
+    roster.forEach((s) => {
       map[s.id] = 'present'
     })
     ;(existing ?? []).forEach((row) => {
       map[row.student_id] = row.status
     })
 
-    setStudents(rosterStudents)
     setStatusByStudentId(map)
     setLoading(false)
   }
@@ -90,7 +103,7 @@ export default function ClassAttendance({ programId }) {
       data: { user },
     } = await supabase.auth.getUser()
 
-    const rows = students.map((s) => ({
+    const rows = roster.map((s) => ({
       student_id: s.id,
       program_id: programId,
       session_date: sessionDate,
@@ -112,6 +125,33 @@ export default function ClassAttendance({ programId }) {
     setSaved(true)
   }
 
+  function handleImported() {
+    setShowImport(false)
+    loadSessionDates()
+    loadRoster()
+  }
+
+  const importToggle = (
+    <button
+      className="btn btn-secondary btn-sm"
+      onClick={() => setShowImport((v) => !v)}
+      style={{ marginBottom: '1rem' }}
+    >
+      {showImport ? 'Cancel import' : 'Import from CSV'}
+    </button>
+  )
+
+  if (showImport) {
+    return (
+      <ClassAttendanceImport
+        programId={programId}
+        students={roster}
+        onImported={handleImported}
+        onCancel={() => setShowImport(false)}
+      />
+    )
+  }
+
   if (loadingDates) {
     return (
       <div className="card">
@@ -122,78 +162,84 @@ export default function ClassAttendance({ programId }) {
 
   if (sessionDates.length === 0) {
     return (
-      <div className="card">
-        <p>
-          No meeting dates set up for this class yet. Add some on the <strong>Schedule</strong> tab
-          first, then come back here to take attendance.
-        </p>
+      <div>
+        {importToggle}
+        <div className="card">
+          <p>
+            No meeting dates set up for this class yet. Add some on the <strong>Schedule</strong>{' '}
+            tab, or import a CSV with dates already in it, then come back here to take attendance.
+          </p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="card">
-      <div className="field-group" style={{ maxWidth: 240 }}>
-        <label className="field-label" htmlFor="session-date">
-          Class date
-        </label>
-        <select
-          id="session-date"
-          className="input"
-          value={sessionDate}
-          onChange={(e) => setSessionDate(e.target.value)}
-        >
-          {sessionDates.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </select>
-      </div>
+    <div>
+      {importToggle}
+      <div className="card">
+        <div className="field-group" style={{ maxWidth: 240 }}>
+          <label className="field-label" htmlFor="session-date">
+            Class date
+          </label>
+          <select
+            id="session-date"
+            className="input"
+            value={sessionDate}
+            onChange={(e) => setSessionDate(e.target.value)}
+          >
+            {sessionDates.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </div>
 
-      {loading ? (
-        <p>Loading roster...</p>
-      ) : students.length === 0 ? (
-        <p>No students enrolled in this class yet.</p>
-      ) : (
-        <>
-          {students.map((s) => (
-            <div
-              key={s.id}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                padding: '0.5rem 0',
-                borderBottom: '1px solid var(--color-border)',
-              }}
-            >
-              <span>{s.name}</span>
-              <button
-                type="button"
-                onClick={() => toggleStatus(s.id)}
-                className={`badge ${statusByStudentId[s.id] === 'present' ? 'badge-green' : 'badge-pink'}`}
+        {loading ? (
+          <p>Loading roster...</p>
+        ) : roster.length === 0 ? (
+          <p>No students enrolled in this class yet.</p>
+        ) : (
+          <>
+            {roster.map((s) => (
+              <div
+                key={s.id}
                 style={{
-                  border: 'none',
-                  cursor: 'pointer',
-                  padding: '0.6rem 1.25rem',
-                  fontSize: '0.9rem',
-                  minWidth: '96px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  padding: '0.5rem 0',
+                  borderBottom: '1px solid var(--color-border)',
                 }}
               >
-                {statusByStudentId[s.id] === 'present' ? 'Present' : 'Absent'}
-              </button>
-            </div>
-          ))}
+                <span>{s.name}</span>
+                <button
+                  type="button"
+                  onClick={() => toggleStatus(s.id)}
+                  className={`badge ${statusByStudentId[s.id] === 'present' ? 'badge-green' : 'badge-pink'}`}
+                  style={{
+                    border: 'none',
+                    cursor: 'pointer',
+                    padding: '0.6rem 1.25rem',
+                    fontSize: '0.9rem',
+                    minWidth: '96px',
+                  }}
+                >
+                  {statusByStudentId[s.id] === 'present' ? 'Present' : 'Absent'}
+                </button>
+              </div>
+            ))}
 
-          {error && <p style={{ color: 'crimson', marginTop: '0.75rem' }}>{error}</p>}
-          {saved && <p style={{ color: 'var(--color-primary-light)', marginTop: '0.75rem' }}>Saved!</p>}
+            {error && <p style={{ color: 'crimson', marginTop: '0.75rem' }}>{error}</p>}
+            {saved && <p style={{ color: 'var(--color-primary-light)', marginTop: '0.75rem' }}>Saved!</p>}
 
-          <button className="btn btn-primary" onClick={handleSave} disabled={saving} style={{ marginTop: '1rem' }}>
-            {saving ? 'Saving...' : 'Save attendance'}
-          </button>
-        </>
-      )}
+            <button className="btn btn-primary" onClick={handleSave} disabled={saving} style={{ marginTop: '1rem' }}>
+              {saving ? 'Saving...' : 'Save attendance'}
+            </button>
+          </>
+        )}
+      </div>
     </div>
   )
 }
