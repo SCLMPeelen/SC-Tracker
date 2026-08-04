@@ -93,6 +93,7 @@ export default function ClassAttendanceImport({ programId, students, onImported,
       session_date: r.date,
       status: r.status,
       recorded_by: user.id,
+      updated_at: new Date().toISOString(),
     }))
 
     const { error: upsertError } = await supabase

@@ -260,6 +260,7 @@ export default function ClassGrades({ programId, gradeType }) {
 function AssignmentGrading({ programId, assignment, gradeType, onBack }) {
   const [students, setStudents] = useState([])
   const [gradeByStudentId, setGradeByStudentId] = useState({})
+  const [metaByStudentId, setMetaByStudentId] = useState({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -287,16 +288,22 @@ function AssignmentGrading({ programId, assignment, gradeType, onBack }) {
 
     const { data: existing } = await supabase
       .from('assignment_grades')
-      .select('student_id, grade')
+      .select('student_id, grade, graded_at, grader:profiles!graded_by ( full_name )')
       .eq('assignment_id', assignment.id)
 
     const map = {}
+    const meta = {}
     ;(existing ?? []).forEach((row) => {
       map[row.student_id] = row.grade
+      meta[row.student_id] = {
+        gradedAt: row.graded_at,
+        gradedBy: row.grader?.full_name ?? null,
+      }
     })
 
     setStudents(rosterStudents)
     setGradeByStudentId(map)
+    setMetaByStudentId(meta)
     setLoading(false)
   }
 
@@ -366,7 +373,15 @@ function AssignmentGrading({ programId, assignment, gradeType, onBack }) {
                 borderBottom: '1px solid var(--color-border)',
               }}
             >
-              <span>{s.name}</span>
+              <div>
+                <span>{s.name}</span>
+                {metaByStudentId[s.id] && (
+                  <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                    {metaByStudentId[s.id].gradedBy ?? 'Staff'} ·{' '}
+                    {new Date(metaByStudentId[s.id].gradedAt).toLocaleDateString()}
+                  </div>
+                )}
+              </div>
               <select
                 className="input"
                 style={{ width: 'auto' }}

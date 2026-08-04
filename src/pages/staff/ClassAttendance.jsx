@@ -21,6 +21,7 @@ export default function ClassAttendance({ programId }) {
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
   const [showImport, setShowImport] = useState(false)
+  const [lastSaved, setLastSaved] = useState(null)
 
   function loadSessionDates() {
     setLoadingDates(true)
@@ -72,7 +73,7 @@ export default function ClassAttendance({ programId }) {
 
     const { data: existing } = await supabase
       .from('attendance')
-      .select('student_id, status')
+      .select('student_id, status, updated_at, recorder:profiles!recorded_by ( full_name )')
       .eq('program_id', programId)
       .eq('session_date', sessionDate)
 
@@ -83,6 +84,15 @@ export default function ClassAttendance({ programId }) {
     ;(existing ?? []).forEach((row) => {
       map[row.student_id] = row.status
     })
+
+    const mostRecent = (existing ?? [])
+      .filter((row) => row.updated_at)
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
+    setLastSaved(
+      mostRecent
+        ? { by: mostRecent.recorder?.full_name ?? 'Staff', at: mostRecent.updated_at }
+        : null
+    )
 
     setStatusByStudentId(map)
     setLoading(false)
@@ -110,6 +120,7 @@ export default function ClassAttendance({ programId }) {
       session_date: sessionDate,
       status: statusByStudentId[s.id] ?? 'present',
       recorded_by: user.id,
+      updated_at: new Date().toISOString(),
     }))
 
     const { error: upsertError } = await supabase
@@ -196,6 +207,12 @@ export default function ClassAttendance({ programId }) {
             ))}
           </select>
         </div>
+
+        {lastSaved && (
+          <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: '1rem' }}>
+            Last saved by {lastSaved.by} on {new Date(lastSaved.at).toLocaleString()}
+          </p>
+        )}
 
         {loading ? (
           <p>Loading roster...</p>

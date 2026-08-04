@@ -21,7 +21,7 @@ export default function SettingsTab() {
     setLoadError('')
     supabase
       .from('programs')
-      .select('id, name, grade_type, start_date, end_date, curriculum, capacity, assignments ( id )')
+      .select('id, name, grade_type, start_date, end_date, curriculum, capacity, registration_url, assignments ( id )')
       .order('name')
       .then(({ data, error }) => {
         if (error) setLoadError(error.message)

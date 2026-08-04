@@ -22,7 +22,7 @@ export default function ClassesTab() {
     supabase
       .from('programs')
       .select(
-        'id, name, grade_type, start_date, end_date, curriculum, capacity, assignments ( id ), student_programs ( student_id, status )'
+        'id, name, grade_type, start_date, end_date, curriculum, capacity, registration_url, assignments ( id ), student_programs ( student_id, status )'
       )
       .order('name')
       .then(({ data, error }) => {

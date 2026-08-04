@@ -7,6 +7,7 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
   const [gradeType, setGradeType] = useState(program.grade_type)
   const [curriculum, setCurriculum] = useState(program.curriculum ?? '')
   const [capacity, setCapacity] = useState(program.capacity ?? '')
+  const [registrationUrl, setRegistrationUrl] = useState(program.registration_url ?? '')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -79,6 +80,7 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
         grade_type: gradeType,
         curriculum,
         capacity: capacity === '' ? null : Number(capacity),
+        registration_url: registrationUrl || null,
       })
       .eq('id', program.id)
 
@@ -165,6 +167,23 @@ export default function ClassSettings({ program, onUpdated, onDeleted }) {
               placeholder="Leave blank for unlimited"
               style={{ maxWidth: 160 }}
             />
+          </div>
+
+          <div className="field-group">
+            <label className="field-label" htmlFor="settings-registration">
+              Registration link (optional)
+            </label>
+            <input
+              id="settings-registration"
+              className="input"
+              type="url"
+              value={registrationUrl}
+              onChange={(e) => setRegistrationUrl(e.target.value)}
+              placeholder="https://..."
+            />
+            <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.3rem' }}>
+              Shown to parents/students browsing programs to sign up for.
+            </p>
           </div>
 
           <div className="field-group">

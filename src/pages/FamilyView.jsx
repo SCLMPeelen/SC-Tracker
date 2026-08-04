@@ -4,6 +4,7 @@ import { useAuth } from '../AuthContext'
 import TopBar from '../components/TopBar'
 import WelcomeBanner from '../components/WelcomeBanner'
 import AccountSettings from './AccountSettings'
+import BrowsePrograms from './BrowsePrograms'
 
 function todayIsoDate() {
   return new Date().toISOString().slice(0, 10)
@@ -272,6 +273,10 @@ export default function FamilyView() {
               </div>
             )
           })()}
+
+          <div style={{ marginTop: '2rem' }}>
+            <BrowsePrograms />
+          </div>
           </>
         )}
       </div>
