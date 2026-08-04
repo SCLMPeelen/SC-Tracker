@@ -19,7 +19,7 @@ export default function StudentsTab() {
     supabase
       .from('students')
       .select(
-        `id, name, student_profile_id, parent_profile_id,
+        `id, name, school, student_profile_id, parent_profile_id,
          parent:profiles!parent_profile_id ( full_name ),
          student_login:profiles!student_profile_id ( full_name ),
          student_programs ( programs ( id, name ) )`
@@ -106,6 +106,7 @@ export default function StudentsTab() {
             <thead>
               <tr>
                 <th>Student</th>
+                <th>School</th>
                 <th>Programs</th>
                 <th>Parent / student login</th>
                 <th></th>
@@ -130,6 +131,9 @@ export default function StudentsTab() {
                     >
                       {student.name}
                     </button>
+                  </td>
+                  <td style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>
+                    {student.school || '—'}
                   </td>
                   <td>
                     {student.student_programs.length === 0 ? (

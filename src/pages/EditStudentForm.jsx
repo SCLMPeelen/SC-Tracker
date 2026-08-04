@@ -8,6 +8,7 @@ export default function EditStudentForm({ student, onSaved, onDeleted, onCancel 
   const [name, setName] = useState(student.name)
   const [parents, setParents] = useState([])
   const [parentProfileId, setParentProfileId] = useState(student.parent_profile_id ?? '')
+  const [school, setSchool] = useState(student.school ?? '')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
@@ -31,7 +32,7 @@ export default function EditStudentForm({ student, onSaved, onDeleted, onCancel 
 
     const { error: updateError } = await supabase
       .from('students')
-      .update({ name, parent_profile_id: parentProfileId || null })
+      .update({ name, parent_profile_id: parentProfileId || null, school: school || null })
       .eq('id', student.id)
 
     if (updateError) {
@@ -94,6 +95,23 @@ export default function EditStudentForm({ student, onSaved, onDeleted, onCancel 
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="field-group">
+          <label className="field-label" htmlFor="edit-student-school">
+            School (optional)
+          </label>
+          <input
+            id="edit-student-school"
+            className="input"
+            type="text"
+            value={school}
+            onChange={(e) => setSchool(e.target.value)}
+            placeholder="e.g. Lincoln Middle School"
+          />
+          <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.3rem' }}>
+            Lets that school's administrator account see this student's records.
+          </p>
         </div>
 
         <p style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', marginBottom: '1rem' }}>

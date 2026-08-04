@@ -7,6 +7,7 @@ export default function AddStudentForm({ onAdded, onCancel }) {
   const [selectedProgramIds, setSelectedProgramIds] = useState([])
   const [parents, setParents] = useState([])
   const [parentProfileId, setParentProfileId] = useState('')
+  const [school, setSchool] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -38,7 +39,7 @@ export default function AddStudentForm({ onAdded, onCancel }) {
 
     const { data: student, error: insertError } = await supabase
       .from('students')
-      .insert({ name, parent_profile_id: parentProfileId || null })
+      .insert({ name, parent_profile_id: parentProfileId || null, school: school || null })
       .select()
       .single()
 
@@ -99,6 +100,23 @@ export default function AddStudentForm({ onAdded, onCancel }) {
             </option>
           ))}
         </select>
+      </div>
+
+      <div className="field-group">
+        <label className="field-label" htmlFor="student-school">
+          School (optional)
+        </label>
+        <input
+          id="student-school"
+          className="input"
+          type="text"
+          value={school}
+          onChange={(e) => setSchool(e.target.value)}
+          placeholder="e.g. Lincoln Middle School"
+        />
+        <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.3rem' }}>
+          Lets that school's administrator account see this student's records.
+        </p>
       </div>
 
       <div className="field-group">

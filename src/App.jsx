@@ -3,6 +3,7 @@ import Login from './pages/Login'
 import ResetPassword from './pages/ResetPassword'
 import StaffDashboard from './pages/StaffDashboard'
 import FamilyView from './pages/FamilyView'
+import SchoolAdminView from './pages/SchoolAdminView'
 
 function AppContent() {
   const { session, profile, loading, passwordRecovery } = useAuth()
@@ -13,6 +14,7 @@ function AppContent() {
   if (!profile) return <p style={{ padding: '2rem' }}>Setting up your account...</p>
 
   if (profile.role === 'staff') return <StaffDashboard />
+  if (profile.role === 'school_admin') return <SchoolAdminView />
 
   return <FamilyView />
 }

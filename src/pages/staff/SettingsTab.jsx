@@ -4,6 +4,7 @@ import { useAuth } from '../../AuthContext'
 import ClassDetail from './ClassDetail'
 import AccountSettings from '../AccountSettings'
 import ManageStaff from './ManageStaff'
+import ManageSchoolAdmins from './ManageSchoolAdmins'
 
 const GRADE_TYPE_LABELS = {
   pass_fail: 'Pass / Fail',
@@ -63,6 +64,12 @@ export default function SettingsTab() {
       {profile.staff_tier === 'admin' && (
         <div style={{ marginBottom: '1.5rem' }}>
           <ManageStaff />
+        </div>
+      )}
+
+      {profile.staff_tier === 'admin' && (
+        <div style={{ marginBottom: '1.5rem' }}>
+          <ManageSchoolAdmins />
         </div>
       )}
 
